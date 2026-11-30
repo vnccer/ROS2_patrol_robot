@@ -42,8 +42,16 @@ ament_target_dependencies(
 # std_msgs 使用标准的ROS2消息类型，例如String
 # std_srvs 使用标准的ROS2服务类型，例如Trigger
 
+add_executable(heartbeat_node src/heartbeat_node.cpp)
+ament_target_dependencies(
+  heartbeat_node
+  rclcpp
+  std_msgs
+  std_srvs
+)
+
 # 将程序安装到 ROS2 可以通过 ros2 run 找到的位置。
-install(TARGETS mission_manager patrol_node
+install(TARGETS mission_manager patrol_node heartbeat_node
   DESTINATION lib/${PROJECT_NAME}
 )
 install(DIRECTORY include/ DESTINATION include)
