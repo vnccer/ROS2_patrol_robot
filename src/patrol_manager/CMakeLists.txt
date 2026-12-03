@@ -21,6 +21,7 @@ find_package(nav_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(lifecycle_msgs REQUIRED)
 find_package(patrol_interfaces REQUIRED)
+find_package(sensor_msgs REQUIRED)
 
 # 编译巡检与事件响应任务管理器。
 add_executable(mission_manager src/mission_node.cpp)
@@ -50,8 +51,16 @@ ament_target_dependencies(
   std_srvs
 )
 
+add_executable(obstacle_reporter_node src/obstacle_reporter_node.cpp)
+ament_target_dependencies(
+  obstacle_reporter_node
+  rclcpp
+  patrol_interfaces
+  sensor_msgs
+)
+
 # 将程序安装到 ROS2 可以通过 ros2 run 找到的位置。
-install(TARGETS mission_manager patrol_node heartbeat_node
+install(TARGETS mission_manager patrol_node heartbeat_node obstacle_reporter_node
   DESTINATION lib/${PROJECT_NAME}
 )
 install(DIRECTORY include/ DESTINATION include)
