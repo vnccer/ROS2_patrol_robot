@@ -6,7 +6,6 @@
 #include <fstream>
 #include <iomanip>
 #include <memory>
-#include <sstream>
 #include <unistd.h>
 
 #include "lifecycle_msgs/srv/get_state.hpp"
@@ -56,21 +55,6 @@ static std::string csv(const std::string &s) { // csv()给字符串加引号，�
 }
 
 // ROS 适配层：接警、调用 Nav2、记录结果；任务切换规则位于 mission.hpp。
-/*
-public和private的访问权限不同，public类外部可以访问，private类外部不能直接访问
-  public中只有一个构造函数MissionNode：读取设置、创建任务管理核心、准备日至文件、建立ROS2通信、启动定时器
-  private有两类内容：
-    一类是运行过程中需要一直保存的东西
-    另一类是管理员内部使用的工作函数
-
-两者配合例如：
-  // public 的构造函数里：安排每隔 50ms 做一次检查
-  timer_ = create_wall_timer(50ms, [this] { tick(); });
-  // private 里：具体写“检查时要做什么”
-  void tick() {
-    // 检查、处理任务、记录日志……
-  }
-*/
 class MissionNode : public rclcpp::Node {
 public:
   MissionNode() : Node("mission_manager") {

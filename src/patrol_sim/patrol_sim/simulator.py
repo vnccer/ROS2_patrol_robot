@@ -7,7 +7,7 @@ from nav_msgs.msg import Odometry
 from sensor_msgs.msg import LaserScan
 from std_srvs.srv import SetBool
 from tf2_ros import TransformBroadcaster
-from patrol_sim.geometry import WALLS, integrate, raycast
+from patrol_sim.geometry import integrate, raycast
 from patrol_sim.runtime import run_node
 
 class Simulator(Node):

@@ -1,1 +1,1 @@
-"""Patrol simulation and control panel."""
+"""Lightweight 2D simulator and velocity watchdog."""

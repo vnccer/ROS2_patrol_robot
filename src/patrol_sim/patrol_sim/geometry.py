@@ -1,8 +1,6 @@
-"""Single source for the authored indoor map, Gazebo world and 2D sensors."""
+"""Single source for the authored indoor map and 2D sensors."""
 import math
 
-SIZE = 8.0
-RESOLUTION = 0.05
 WALLS = [
     (0., 0., 8., .15), (0., 7.85, 8., .15),
     (0., 0., .15, 8.), (7.85, 0., .15, 8.),

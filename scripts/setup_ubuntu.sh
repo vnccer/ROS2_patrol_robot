@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 TASK_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-PATROL_INSTALL_GAZEBO=false
 PATROL_ROSDEP_MIRROR=false
 for argument in "$@"; do
   case "$argument" in
-    --gazebo) PATROL_INSTALL_GAZEBO=true ;;
     --rosdep-mirror) PATROL_ROSDEP_MIRROR=true ;;
-    *) echo "Unknown option: $argument (use --gazebo and/or --rosdep-mirror)" >&2; exit 1 ;;
+    *) echo "Unknown option: $argument (use --rosdep-mirror)" >&2; exit 1 ;;
   esac
 done
 
@@ -49,12 +47,8 @@ if [[ ! -f /opt/ros/humble/setup.bash ]]; then
 fi
 sudo apt-get update
 sudo apt-get install -y curl build-essential python3-colcon-common-extensions python3-rosdep \
-  python3-yaml ros-humble-navigation2 ros-humble-nav2-bringup \
+  ros-humble-navigation2 ros-humble-nav2-bringup \
   ros-humble-rviz2 ros-humble-robot-state-publisher
-if [[ "$PATROL_INSTALL_GAZEBO" == true ]]; then
-  sudo apt-get install -y ros-humble-gazebo-ros-pkgs ros-humble-turtlebot3-gazebo \
-    ros-humble-turtlebot3-description
-fi
 # ROS environment scripts can reference unset shell variables.
 set +u
 source /opt/ros/humble/setup.bash
