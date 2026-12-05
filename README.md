@@ -147,6 +147,7 @@ python3 tools/ros_acceptance.py
 ## 6. 个人学习与开发文档
 
 - [学习与项目落地路线](docs/学习与落地路线.md)（进度看板与推进规划）
+- [真机部署记录](docs/真机部署记录.md)（FishBot + 香橙派 OPI3B 硬件基线、适配清单、联调步骤与踩坑记录）
 - [面试与架构速查](docs/面试与架构速查.md)（三层架构、真机替换边界、高频问答与口述稿）
 - [ROS2 环境配置（Humble）](docs/ROS2环境配置humble.md)
 - 历史归档（`docs/archive/`）：[功能链路理解](docs/archive/功能理解.md) · [阶段 1～2 学习笔记](docs/archive/阶段1-2学习笔记.md) · [前期开发笔记（任务 1～9）](docs/archive/前期开发笔记_任务1-9.md)
