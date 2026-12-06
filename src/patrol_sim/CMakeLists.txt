@@ -6,7 +6,7 @@ ament_python_install_package(${PROJECT_NAME})
 # Windows transfers may drop executable bits. Install links to prepared build copies
 # with explicit permissions, while the Python package itself remains symlinked.
 set(patrol_node_scripts "")
-foreach(script lightweight_sim velocity_guard)
+foreach(script lightweight_sim velocity_guard scene_visualizer)
   set(prepared "${CMAKE_CURRENT_BINARY_DIR}/scripts/${script}")
   configure_file("scripts/${script}" "${prepared}" COPYONLY)
   file(CHMOD "${prepared}" PERMISSIONS

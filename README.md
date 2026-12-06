@@ -39,7 +39,7 @@ ROS2_patrol_robot/
 ├── src/
 │   ├── patrol_interfaces/   # 自定义 ROS2 消息与服务 (Incident / MissionStatus / TaskRecord / CancelPending)
 │   ├── patrol_manager/      # 核心 C++17 节点 (mission_manager, obstacle_reporter_node) 与核心单元测试
-│   ├── patrol_sim/          # 轻量 2D 仿真底盘 (lightweight_sim) 与速度看门狗 (velocity_guard)
+│   ├── patrol_sim/          # 轻量 2D 仿真底盘 (lightweight_sim)、速度看门狗 (velocity_guard) 与 RViz 场景标注 (scene_visualizer)
 │   └── patrol_bringup/      # 统一 launch、Nav2/任务参数、室内地图、URDF 与 RViz 配置
 ├── scripts/
 │   ├── setup_ubuntu.sh      # Ubuntu 22.04 依赖安装、编译与 C++ 单元测试
@@ -66,6 +66,7 @@ ROS2_patrol_robot/
 | Service (`std_srvs/srv/Trigger`) | `/patrol/recover` | 传感器与 Nav2 恢复健康后解除故障 |
 | Service (`std_srvs/srv/Trigger`) | `/patrol/prepare_shutdown` | 暂停并确认旧导航终结，供退出流程安全关闭 Nav2 |
 | Service (`std_srvs/srv/SetBool`) | `/patrol/sim/{drop_odom,drop_scan,blocked}` | 轻量仿真故障注入开关 |
+| Topic (`MarkerArray` / `Path`) | `/patrol/{walls,mission_markers,trail}` | 轻量 3D 墙体、矢量巡逻标注、报警柱与行驶拖尾（仅 `rviz:=true` 启动） |
 
 ## 4. 快速开始（Ubuntu 22.04 + ROS2 Humble）
 
@@ -88,10 +89,10 @@ source install/setup.bash
 ### 4.2 启动仿真
 
 ```bash
-# 默认：真实 Nav2 + 轻量底盘仿真 + RViz2
+# 默认：真实 Nav2 + 轻量底盘仿真 + RViz2（含 3D 墙体、巡逻矢量标注与行驶轨迹）
 bash scripts/run.sh
 
-# 虚拟机低负载模式（关闭 RViz2）
+# 虚拟机低负载模式（关闭 RViz2 与 scene_visualizer）
 bash scripts/run.sh rviz:=false
 
 # 调试日志模式（查看 Nav2 警告与任务管理器 DEBUG 日志）

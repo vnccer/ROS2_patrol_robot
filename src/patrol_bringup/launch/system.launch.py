@@ -96,6 +96,16 @@ def setup(context):
     if LaunchConfiguration('rviz').perform(context).lower() == 'true':
         nodes.append(
             node(
+                'patrol_sim',
+                'scene_visualizer',
+                parameters=[{
+                    'mission_file': mission_path,
+                    'use_sim_time': False,
+                }],
+            )
+        )
+        nodes.append(
+            node(
                 'rviz2',
                 'rviz2',
                 arguments=['-d', str(root / 'rviz/patrol.rviz')],

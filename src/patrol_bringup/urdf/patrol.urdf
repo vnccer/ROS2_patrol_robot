@@ -1,11 +1,183 @@
 <?xml version="1.0"?>
 <robot name="patrol_light">
-  <material name="teal"><color rgba="0.2 0.8 0.65 1"/></material>
+  <!-- Note: RViz2 RobotModel applies one material per link, so each color group is a fixed link. -->
+
+  <!-- Main upper shell (pearl white for strong contrast against floor and walls) -->
   <link name="base_link">
-    <visual><origin xyz="0 0 .10"/><geometry><cylinder radius=".17" length=".20"/></geometry><material name="teal"/></visual>
+    <visual>
+      <origin xyz="0 0 0.140"/>
+      <geometry><cylinder radius="0.162" length="0.068"/></geometry>
+      <material name="chassis_body">
+        <color rgba="0.93 0.95 0.98 1.0"/>
+      </material>
+    </visual>
   </link>
-  <link name="base_scan"/>
-  <joint name="laser_joint" type="fixed"><parent link="base_link"/><child link="base_scan"/><origin xyz="0 0 .22"/></joint>
-  <link name="heading"/>
-  <joint name="heading_joint" type="fixed"><parent link="base_link"/><child link="heading"/><origin xyz=".16 0 .1"/></joint>
+
+  <!-- Lower dark skirt and LiDAR mounting pedestal -->
+  <link name="chassis_skirt">
+    <visual>
+      <origin xyz="0 0 0.055"/>
+      <geometry><cylinder radius="0.166" length="0.058"/></geometry>
+      <material name="chassis_dark">
+        <color rgba="0.18 0.22 0.28 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.190"/>
+      <geometry><cylinder radius="0.072" length="0.032"/></geometry>
+      <material name="chassis_dark">
+        <color rgba="0.18 0.22 0.28 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="chassis_skirt_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="chassis_skirt"/>
+    <origin xyz="0 0 0"/>
+  </joint>
+
+  <!-- Vibrant cyan-teal waist status ring -->
+  <link name="status_ring">
+    <visual>
+      <origin xyz="0 0 0.095"/>
+      <geometry><cylinder radius="0.171" length="0.024"/></geometry>
+      <material name="accent_teal">
+        <color rgba="0.04 0.85 0.78 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="status_ring_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="status_ring"/>
+    <origin xyz="0 0 0"/>
+  </joint>
+
+  <!-- Rubber drive wheels and support casters -->
+  <link name="drive_wheels">
+    <visual>
+      <origin xyz="0 0.155 0.055" rpy="1.5708 0 0"/>
+      <geometry><cylinder radius="0.055" length="0.032"/></geometry>
+      <material name="wheel_rubber">
+        <color rgba="0.08 0.09 0.11 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.155 0.055" rpy="1.5708 0 0"/>
+      <geometry><cylinder radius="0.055" length="0.032"/></geometry>
+      <material name="wheel_rubber">
+        <color rgba="0.08 0.09 0.11 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.115 0 0.018"/>
+      <geometry><sphere radius="0.018"/></geometry>
+      <material name="wheel_rubber">
+        <color rgba="0.08 0.09 0.11 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.115 0 0.018"/>
+      <geometry><sphere radius="0.018"/></geometry>
+      <material name="wheel_rubber">
+        <color rgba="0.08 0.09 0.11 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="drive_wheels_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="drive_wheels"/>
+    <origin xyz="0 0 0"/>
+  </joint>
+
+  <!-- Metallic wheel hubs -->
+  <link name="wheel_hubs">
+    <visual>
+      <origin xyz="0 0.156 0.055" rpy="1.5708 0 0"/>
+      <geometry><cylinder radius="0.028" length="0.036"/></geometry>
+      <material name="wheel_hub">
+        <color rgba="0.72 0.77 0.84 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.156 0.055" rpy="1.5708 0 0"/>
+      <geometry><cylinder radius="0.028" length="0.036"/></geometry>
+      <material name="wheel_hub">
+        <color rgba="0.72 0.77 0.84 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="wheel_hubs_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="wheel_hubs"/>
+    <origin xyz="0 0 0"/>
+  </joint>
+
+  <!-- LiDAR optical band (red scanning ring aligned with z=0.22 scan plane) -->
+  <link name="base_scan">
+    <visual>
+      <origin xyz="0 0 0"/>
+      <geometry><cylinder radius="0.050" length="0.024"/></geometry>
+      <material name="lidar_visor">
+        <color rgba="0.95 0.22 0.20 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="base_scan"/>
+    <origin xyz="0 0 0.22"/>
+  </joint>
+
+  <!-- LiDAR matte black top cap and lower collar -->
+  <link name="lidar_cap">
+    <visual>
+      <origin xyz="0 0 0.018"/>
+      <geometry><cylinder radius="0.056" length="0.012"/></geometry>
+      <material name="lidar_dark">
+        <color rgba="0.10 0.12 0.15 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 -0.016"/>
+      <geometry><cylinder radius="0.056" length="0.012"/></geometry>
+      <material name="lidar_dark">
+        <color rgba="0.10 0.12 0.15 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="lidar_cap_joint" type="fixed">
+    <parent link="base_scan"/>
+    <child link="lidar_cap"/>
+    <origin xyz="0 0 0"/>
+  </joint>
+
+  <!-- Forward heading visor bar and top directional chevron (vivid amber-orange) -->
+  <link name="heading">
+    <visual>
+      <origin xyz="0.006 0 0.038"/>
+      <geometry><box size="0.024 0.098 0.028"/></geometry>
+      <material name="heading_amber">
+        <color rgba="1.00 0.58 0.05 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.044 0.024 0.079" rpy="0 0 -0.7854"/>
+      <geometry><box size="0.070 0.024 0.010"/></geometry>
+      <material name="heading_amber">
+        <color rgba="1.00 0.58 0.05 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.044 -0.024 0.079" rpy="0 0 0.7854"/>
+      <geometry><box size="0.070 0.024 0.010"/></geometry>
+      <material name="heading_amber">
+        <color rgba="1.00 0.58 0.05 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="heading_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="heading"/>
+    <origin xyz="0.16 0 0.1"/>
+  </joint>
 </robot>
