@@ -251,19 +251,22 @@ class SceneVisualizer(Node):
 
         self.status = None
         self.incidents = {}  # id -> (x, y, priority)
+        self.fallback_incident = None  # (id, x, y, priority) recovered from /plan or /odom
+        self.robot_xy = None
         # Keep ~17.6 m (~3/4 lap) as a clean dynamic comet tail without multi-lap overlap.
         self.trail = deque(maxlen=220)
         self.last_trail_xy = None
         self.dirty = True
 
         self.create_subscription(Odometry, 'odom', self.on_odom, qos_profile_sensor_data)
+        self.create_subscription(NavPath, 'plan', self.on_plan, 10)
         self.create_subscription(MissionStatus, 'patrol/status', self.on_status, 10)
         self.create_subscription(Incident, 'patrol/incidents', self.on_incident, 50)
         self.create_subscription(TaskRecord, 'patrol/records', self.on_record, 100)
 
         self.publish_walls()
         self.publish_mission_markers()
-        self.create_timer(0.5, self.on_timer)
+        self.create_timer(0.2, self.on_timer)
 
     def publish_walls(self):
         stamp = self.get_clock().now().to_msg()
@@ -346,11 +349,30 @@ class SceneVisualizer(Node):
         arr.markers.append(mesh)
         self.walls_pub.publish(arr)
 
+    def active_incident_id(self):
+        if self.status is None:
+            return ''
+        aid = self.status.active_id
+        if aid and not aid.startswith('patrol/'):
+            return aid
+        return ''
+
     def on_odom(self, msg):
         x = msg.pose.pose.position.x
         y = msg.pose.pose.position.y
         if not (math.isfinite(x) and math.isfinite(y)):
             return
+        self.robot_xy = (x, y)
+        aid = self.active_incident_id()
+        if (
+            aid
+            and aid not in self.incidents
+            and self.status is not None
+            and self.status.state == 'HANDLING_EVENT'
+            and (self.fallback_incident is None or self.fallback_incident[0] != aid)
+        ):
+            self.fallback_incident = (aid, x, y, int(self.status.active_priority))
+            self.dirty = True
         if self.last_trail_xy is not None:
             dx = x - self.last_trail_xy[0]
             dy = y - self.last_trail_xy[1]
@@ -370,13 +392,49 @@ class SceneVisualizer(Node):
         path.poses = list(self.trail)
         self.trail_pub.publish(path)
 
+    def on_plan(self, msg):
+        if self.status is None or self.status.state != 'RESPONDING':
+            return
+        aid = self.active_incident_id()
+        if not aid or aid in self.incidents or not msg.poses:
+            return
+        if msg.header.frame_id and msg.header.frame_id != self.frame:
+            return
+        goal = msg.poses[-1].pose.position
+        gx, gy = float(goal.x), float(goal.y)
+        if not (math.isfinite(gx) and math.isfinite(gy)):
+            return
+        prio = int(self.status.active_priority)
+        if self.fallback_incident is None or self.fallback_incident[0] != aid:
+            self.fallback_incident = (aid, gx, gy, prio)
+            self.dirty = True
+        else:
+            _, px, py, pp = self.fallback_incident
+            if math.hypot(gx - px, gy - py) > 0.05 or prio != pp:
+                self.fallback_incident = (aid, gx, gy, prio)
+                self.dirty = True
+
     def on_status(self, msg):
         prev = self.status
         self.status = msg
+        aid = self.active_incident_id()
+        if self.fallback_incident is not None and self.fallback_incident[0] != aid:
+            self.fallback_incident = None
+            self.dirty = True
+        if (
+            aid
+            and aid not in self.incidents
+            and msg.state == 'HANDLING_EVENT'
+            and self.robot_xy is not None
+            and (self.fallback_incident is None or self.fallback_incident[0] != aid)
+        ):
+            self.fallback_incident = (aid, self.robot_xy[0], self.robot_xy[1], int(msg.active_priority))
+            self.dirty = True
         if (
             prev is None
             or prev.state != msg.state
             or prev.active_id != msg.active_id
+            or prev.active_priority != msg.active_priority
             or prev.patrol_index != msg.patrol_index
             or prev.paused != msg.paused
             or prev.fault != msg.fault
@@ -390,12 +448,20 @@ class SceneVisualizer(Node):
         y = msg.target.pose.position.y
         if math.isfinite(x) and math.isfinite(y) and msg.id:
             self.incidents[msg.id] = (x, y, int(msg.priority))
+            if self.fallback_incident is not None and self.fallback_incident[0] == msg.id:
+                self.fallback_incident = None
             self.dirty = True
 
     def on_record(self, msg):
-        if msg.kind in TERMINAL_KINDS and msg.task_id in self.incidents:
-            del self.incidents[msg.task_id]
-            self.dirty = True
+        if msg.kind in TERMINAL_KINDS:
+            if msg.kind == 'rejected' and self.status is not None and self.status.active_id == msg.task_id:
+                return
+            if msg.task_id in self.incidents:
+                del self.incidents[msg.task_id]
+                self.dirty = True
+            if self.fallback_incident is not None and self.fallback_incident[0] == msg.task_id:
+                self.fallback_incident = None
+                self.dirty = True
 
     def on_timer(self):
         if self.dirty:
@@ -536,11 +602,23 @@ class SceneVisualizer(Node):
 
         # 3. Active / pending incident alarm beacons
         inc_id = 1
-        active_inc_id = self.status.active_id if self.status is not None else ''
-        for task_id, (ix, iy, prio) in sorted(self.incidents.items()):
+        active_inc_id = self.active_incident_id()
+        visible_incidents = dict(self.incidents)
+        if (
+            active_inc_id
+            and active_inc_id not in visible_incidents
+            and self.fallback_incident is not None
+            and self.fallback_incident[0] == active_inc_id
+        ):
+            _, fx, fy, fprio = self.fallback_incident
+            visible_incidents[active_inc_id] = (fx, fy, fprio)
+
+        for task_id, (ix, iy, prio) in sorted(visible_incidents.items()):
             is_cur = task_id == active_inc_id
+            is_handling = is_cur and state == 'HANDLING_EVENT'
             pillar_c = rgba(0.95, 0.20, 0.20, 1.0) if is_cur else rgba(0.96, 0.54, 0.14, 1.0)
             ring_c = rgba(0.98, 0.22, 0.22, 1.0) if is_cur else rgba(0.98, 0.62, 0.16, 1.0)
+            label_c = rgba(0.95, 0.18, 0.18, 1.0) if is_cur else rgba(0.92, 0.46, 0.06, 1.0)
 
             pillar = make_marker(self.frame, stamp, 'incidents', inc_id, Marker.CYLINDER)
             inc_id += 1
@@ -560,14 +638,25 @@ class SceneVisualizer(Node):
             iring.points = circle_points(ix, iy, 0.36, 0.024)
             arr.markers.append(iring)
 
+            if is_handling:
+                ihalo = make_marker(self.frame, stamp, 'incidents', inc_id, Marker.LINE_STRIP)
+                inc_id += 1
+                ihalo.scale.x = 0.024
+                ihalo.color = rgba(0.98, 0.45, 0.20, 0.85)
+                ihalo.points = circle_points(ix, iy, 0.47, 0.024)
+                arr.markers.append(ihalo)
+
+            # Avoid spaces in TEXT_VIEW_FACING: RViz2 Humble MovableText renders spaces
+            # at an unscaled ~1.2 m world width when scale.z is small.
+            safe_id = '_'.join(task_id.split()) or 'alarm'
             ilabel = make_marker(self.frame, stamp, 'incidents', inc_id, Marker.TEXT_VIEW_FACING)
             inc_id += 1
             ilabel.pose.position.x = ix
             ilabel.pose.position.y = iy
-            ilabel.pose.position.z = 0.78
-            ilabel.scale.z = 0.22
-            ilabel.color = rgba(0.95, 0.18, 0.18, 1.0)
-            ilabel.text = f'! {task_id} (P{prio})'
+            ilabel.pose.position.z = 1.02
+            ilabel.scale.z = 0.20
+            ilabel.color = label_c
+            ilabel.text = f'{safe_id}[P{prio}]'
             arr.markers.append(ilabel)
 
         self.mission_pub.publish(arr)
