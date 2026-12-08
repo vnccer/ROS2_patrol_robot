@@ -22,12 +22,23 @@ find_package(std_msgs REQUIRED)
 find_package(lifecycle_msgs REQUIRED)
 find_package(patrol_interfaces REQUIRED)
 find_package(sensor_msgs REQUIRED)
+find_package(tf2_ros REQUIRED)
 
 # 编译巡检与事件响应任务管理器。
 add_executable(mission_manager src/mission_node.cpp)
 target_include_directories(mission_manager PRIVATE include)
-ament_target_dependencies(mission_manager rclcpp rclcpp_action geometry_msgs std_srvs
-  nav2_msgs nav_msgs std_msgs lifecycle_msgs patrol_interfaces)
+ament_target_dependencies(
+  mission_manager
+  rclcpp
+  rclcpp_action
+  geometry_msgs
+  std_srvs
+  nav2_msgs
+  nav_msgs
+  std_msgs
+  lifecycle_msgs
+  patrol_interfaces
+)
 
 add_executable(obstacle_reporter_node src/obstacle_reporter_node.cpp)
 ament_target_dependencies(
@@ -37,8 +48,17 @@ ament_target_dependencies(
   sensor_msgs
 )
 
+add_executable(odom_tf_broadcaster src/odom_tf_broadcaster.cpp)
+ament_target_dependencies(
+  odom_tf_broadcaster
+  rclcpp
+  nav_msgs
+  geometry_msgs
+  tf2_ros
+)
+
 # 将程序安装到 ROS2 可以通过 ros2 run 找到的位置。
-install(TARGETS mission_manager obstacle_reporter_node
+install(TARGETS mission_manager obstacle_reporter_node odom_tf_broadcaster
   DESTINATION lib/${PROJECT_NAME}
 )
 install(DIRECTORY include/ DESTINATION include)

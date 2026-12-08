@@ -1,0 +1,274 @@
+<?xml version="1.0"?>
+<robot name="fishbot_real">
+  <!--
+    FishBot 二驱 + 香橙派 OPI3B + MiniV1 激光雷达 1:1 实测比例模型
+    实测尺寸：车长 18 cm、两轮中心距 172.75 mm、轮外宽 20 cm、雷达扫描面离地 10 cm（水平反装 180°）
+    注：RViz2 RobotModel 每个 link 渲染单一材质，因此按配色拆分为固定子 link。
+  -->
+
+  <!-- 地面投影中心（z=0），与底盘 /odom 的 child_frame_id 对齐 -->
+  <link name="base_footprint"/>
+
+  <!-- 1. 主体双层黑色亚克力/PCB 底盘与雷达底座（base_link 原点离地 z=0.03 m） -->
+  <link name="base_link">
+    <!-- 下层底板 -->
+    <visual>
+      <origin xyz="0 0 -0.005"/>
+      <geometry><box size="0.168 0.128 0.004"/></geometry>
+      <material name="chassis_black">
+        <color rgba="0.14 0.16 0.20 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.084 0 -0.005"/>
+      <geometry><cylinder radius="0.046" length="0.004"/></geometry>
+      <material name="chassis_black">
+        <color rgba="0.14 0.16 0.20 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.084 0 -0.005"/>
+      <geometry><cylinder radius="0.046" length="0.004"/></geometry>
+      <material name="chassis_black">
+        <color rgba="0.14 0.16 0.20 1.0"/>
+      </material>
+    </visual>
+
+    <!-- 上层面板 -->
+    <visual>
+      <origin xyz="0 0 0.035"/>
+      <geometry><box size="0.160 0.124 0.004"/></geometry>
+      <material name="chassis_black">
+        <color rgba="0.14 0.16 0.20 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.080 0 0.035"/>
+      <geometry><cylinder radius="0.044" length="0.004"/></geometry>
+      <material name="chassis_black">
+        <color rgba="0.14 0.16 0.20 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.080 0 0.035"/>
+      <geometry><cylinder radius="0.044" length="0.004"/></geometry>
+      <material name="chassis_black">
+        <color rgba="0.14 0.16 0.20 1.0"/>
+      </material>
+    </visual>
+
+    <!-- 雷达底部支撑座 -->
+    <visual>
+      <origin xyz="0 0 0.048"/>
+      <geometry><cylinder radius="0.032" length="0.022"/></geometry>
+      <material name="chassis_black">
+        <color rgba="0.14 0.16 0.20 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="base_footprint_to_base_link" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0.03" rpy="0 0 0"/>
+  </joint>
+
+  <!-- 2. 四角金色铜柱立柱 -->
+  <link name="brass_standoffs">
+    <visual>
+      <origin xyz="0.062 0.048 0.015"/>
+      <geometry><cylinder radius="0.0035" length="0.036"/></geometry>
+      <material name="brass_gold">
+        <color rgba="0.86 0.68 0.22 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.062 -0.048 0.015"/>
+      <geometry><cylinder radius="0.0035" length="0.036"/></geometry>
+      <material name="brass_gold">
+        <color rgba="0.86 0.68 0.22 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.062 0.048 0.015"/>
+      <geometry><cylinder radius="0.0035" length="0.036"/></geometry>
+      <material name="brass_gold">
+        <color rgba="0.86 0.68 0.22 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.062 -0.048 0.015"/>
+      <geometry><cylinder radius="0.0035" length="0.036"/></geometry>
+      <material name="brass_gold">
+        <color rgba="0.86 0.68 0.22 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="brass_standoffs_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="brass_standoffs"/>
+    <origin xyz="0 0 0"/>
+  </joint>
+
+  <!-- 3. 3S 蓝色锂电池包与上层香橙派 OPI3B 开发板 -->
+  <link name="electronics_pack">
+    <!-- 中层 3S 电池 -->
+    <visual>
+      <origin xyz="-0.010 0 0.013"/>
+      <geometry><box size="0.072 0.056 0.022"/></geometry>
+      <material name="pcb_blue">
+        <color rgba="0.12 0.42 0.80 1.0"/>
+      </material>
+    </visual>
+    <!-- 上层板载计算单元（偏后布置，避让雷达） -->
+    <visual>
+      <origin xyz="-0.056 0 0.042"/>
+      <geometry><box size="0.052 0.080 0.010"/></geometry>
+      <material name="pcb_blue">
+        <color rgba="0.12 0.42 0.80 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="electronics_pack_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="electronics_pack"/>
+    <origin xyz="0 0 0"/>
+  </joint>
+
+  <!-- 4. 左右橡胶驱动轮（中心距 172.75 mm，轮径 65 mm 贴地，外宽 200 mm）与前后万向轮 -->
+  <link name="drive_wheels">
+    <visual>
+      <origin xyz="0 0.0864 0.0025" rpy="1.5707963 0 0"/>
+      <geometry><cylinder radius="0.0325" length="0.027"/></geometry>
+      <material name="tire_rubber">
+        <color rgba="0.07 0.08 0.10 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.0864 0.0025" rpy="1.5707963 0 0"/>
+      <geometry><cylinder radius="0.0325" length="0.027"/></geometry>
+      <material name="tire_rubber">
+        <color rgba="0.07 0.08 0.10 1.0"/>
+      </material>
+    </visual>
+    <!-- 前后支撑万向球 -->
+    <visual>
+      <origin xyz="0.072 0 -0.020"/>
+      <geometry><sphere radius="0.010"/></geometry>
+      <material name="tire_rubber">
+        <color rgba="0.07 0.08 0.10 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="-0.072 0 -0.020"/>
+      <geometry><sphere radius="0.010"/></geometry>
+      <material name="tire_rubber">
+        <color rgba="0.07 0.08 0.10 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="drive_wheels_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="drive_wheels"/>
+    <origin xyz="0 0 0"/>
+  </joint>
+
+  <!-- 5. 金属轮毂与减速电机壳 -->
+  <link name="wheel_hubs">
+    <visual>
+      <origin xyz="0 0.0864 0.0025" rpy="1.5707963 0 0"/>
+      <geometry><cylinder radius="0.019" length="0.029"/></geometry>
+      <material name="hub_silver">
+        <color rgba="0.76 0.80 0.86 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.0864 0.0025" rpy="1.5707963 0 0"/>
+      <geometry><cylinder radius="0.019" length="0.029"/></geometry>
+      <material name="hub_silver">
+        <color rgba="0.76 0.80 0.86 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0.052 0.0025" rpy="1.5707963 0 0"/>
+      <geometry><cylinder radius="0.011" length="0.042"/></geometry>
+      <material name="hub_silver">
+        <color rgba="0.76 0.80 0.86 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.052 0.0025" rpy="1.5707963 0 0"/>
+      <geometry><cylinder radius="0.011" length="0.042"/></geometry>
+      <material name="hub_silver">
+        <color rgba="0.76 0.80 0.86 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="wheel_hubs_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="wheel_hubs"/>
+    <origin xyz="0 0 0"/>
+  </joint>
+
+  <!-- 6. 车头前向橙色指示箭头（+x 方向，便于 RViz2 俯视一眼辨认朝向） -->
+  <link name="front_indicator">
+    <visual>
+      <origin xyz="0.072 0.011 0.039" rpy="0 0 -0.7854"/>
+      <geometry><box size="0.034 0.008 0.005"/></geometry>
+      <material name="front_amber">
+        <color rgba="1.00 0.56 0.06 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.072 -0.011 0.039" rpy="0 0 0.7854"/>
+      <geometry><box size="0.034 0.008 0.005"/></geometry>
+      <material name="front_amber">
+        <color rgba="1.00 0.56 0.06 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="front_indicator_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="front_indicator"/>
+    <origin xyz="0 0 0"/>
+  </joint>
+
+  <!-- 7. MiniV1 激光雷达扫描面（离地总高 0.10 m，水平反装 180°） -->
+  <link name="laser_frame">
+    <!-- 红色光学扫描窗口环 -->
+    <visual>
+      <origin xyz="0 0 0"/>
+      <geometry><cylinder radius="0.025" length="0.012"/></geometry>
+      <material name="lidar_visor">
+        <color rgba="0.92 0.18 0.16 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="base_link_to_laser" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser_frame"/>
+    <origin xyz="0 0 0.07" rpy="0 0 3.141592653589793"/>
+  </joint>
+
+  <!-- 8. MiniV1 雷达哑光黑顶盖与下环 -->
+  <link name="lidar_cap">
+    <visual>
+      <origin xyz="0 0 0.010"/>
+      <geometry><cylinder radius="0.029" length="0.009"/></geometry>
+      <material name="lidar_dark">
+        <color rgba="0.09 0.11 0.14 1.0"/>
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 -0.010"/>
+      <geometry><cylinder radius="0.029" length="0.008"/></geometry>
+      <material name="lidar_dark">
+        <color rgba="0.09 0.11 0.14 1.0"/>
+      </material>
+    </visual>
+  </link>
+  <joint name="lidar_cap_joint" type="fixed">
+    <parent link="laser_frame"/>
+    <child link="lidar_cap"/>
+    <origin xyz="0 0 0"/>
+  </joint>
+</robot>
