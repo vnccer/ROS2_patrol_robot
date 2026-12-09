@@ -1,9 +1,10 @@
-"""FishBot 真机硬件底层一键启动（香橙派端：URDF/静态TF + 动态odom TF + 无线雷达TCP桥接 + YDLIDAR驱动）。"""
+"""FishBot 真机硬件底层一键启动（香橙派端：URDF/静态TF + 动态odom TF + 无线雷达TCP桥接 + YDLIDAR驱动 + /scan断流自愈看门狗）。"""
 import os
+import sys
 from pathlib import Path
 from ament_index_python.packages import get_package_share_directory as share
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, OpaqueFunction, TimerAction
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, TimerAction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
@@ -12,10 +13,18 @@ def setup(context):
     root = Path(share('patrol_bringup'))
     urdf_text = (root / 'urdf/fishbot.urdf').read_text(encoding='utf-8')
     ydlidar_params = str(root / 'config/ydlidar_real.yaml')
+    watchdog_script = str(Path(__file__).resolve().parent / 'lidar_watchdog.py')
 
     tcp_port = int(LaunchConfiguration('tcp_port').perform(context))
     serial_port = LaunchConfiguration('serial_port').perform(context)
     lidar_delay = float(LaunchConfiguration('lidar_start_delay').perform(context))
+    enable_watchdog = LaunchConfiguration('enable_lidar_watchdog').perform(context).lower() == 'true'
+    watchdog_timeout = LaunchConfiguration('lidar_watchdog_timeout_sec').perform(context)
+    watchdog_grace = max(
+        float(LaunchConfiguration('lidar_watchdog_grace_sec').perform(context)),
+        lidar_delay + 7.0,
+    )
+    watchdog_cooldown = LaunchConfiguration('lidar_watchdog_cooldown_sec').perform(context)
 
     # 清理上次退出残留的悬空软链接，避免 ros_serial2wifi 的 os.path.exists 误判导致 os.symlink 报 FileExistsError
     if os.path.islink(serial_port):
@@ -69,7 +78,28 @@ def setup(context):
         ],
     )
 
-    return [robot_state_publisher, odom_tf, serial2wifi, ydlidar]
+    actions = [robot_state_publisher, odom_tf, serial2wifi, ydlidar]
+
+    # 5. /scan 断流自愈看门狗：检测到雷达卡死不退出时自动 SIGTERM（必要时升级 SIGKILL）触发上方 respawn 自愈
+    if enable_watchdog:
+        actions.append(
+            ExecuteProcess(
+                cmd=[
+                    sys.executable,
+                    '-u',
+                    watchdog_script,
+                    '--topic', '/scan',
+                    '--target', 'ydlidar_node',
+                    '--startup-grace', f'{watchdog_grace:.1f}',
+                    '--timeout', watchdog_timeout,
+                    '--cooldown', watchdog_cooldown,
+                ],
+                name='lidar_watchdog',
+                output='screen',
+            )
+        )
+
+    return actions
 
 
 def generate_launch_description():
@@ -77,5 +107,9 @@ def generate_launch_description():
         DeclareLaunchArgument('tcp_port', default_value='8889'),
         DeclareLaunchArgument('serial_port', default_value='/tmp/fishbot_laser'),
         DeclareLaunchArgument('lidar_start_delay', default_value='3.0'),
+        DeclareLaunchArgument('enable_lidar_watchdog', default_value='true', choices=['true', 'false']),
+        DeclareLaunchArgument('lidar_watchdog_timeout_sec', default_value='3.0'),
+        DeclareLaunchArgument('lidar_watchdog_grace_sec', default_value='10.0'),
+        DeclareLaunchArgument('lidar_watchdog_cooldown_sec', default_value='10.0'),
         OpaqueFunction(function=setup),
     ])

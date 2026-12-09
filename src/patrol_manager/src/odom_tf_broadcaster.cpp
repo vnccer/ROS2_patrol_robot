@@ -7,17 +7,21 @@
 #include "rclcpp/rclcpp.hpp"
 #include "tf2_ros/transform_broadcaster.h"
 
-// 订阅真机 /odom（BEST_EFFORT），实时广播 odom -> base_footprint 动态 TF
+// 订阅真机 /odom（BEST_EFFORT），实时广播 odom -> base_footprint 动态 TF，
+// 并以 RELIABLE QoS 转发至 /odom_reliable，解决 Nav2 (controller_server / bt_navigator) 订阅 /odom 的 QoS 不兼容问题
 class OdomTfBroadcaster : public rclcpp::Node {
 public:
   explicit OdomTfBroadcaster(const std::string &node_name) : Node(node_name) {
     tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
+    odom_reliable_pub_ = this->create_publisher<nav_msgs::msg::Odometry>("/odom_reliable", 10);
     odom_sub_ = this->create_subscription<nav_msgs::msg::Odometry>(
       "/odom", rclcpp::SensorDataQoS(),
       [this](nav_msgs::msg::Odometry::ConstSharedPtr msg) {
         on_odom(msg);
       });
-    RCLCPP_INFO(this->get_logger(), "OdomTfBroadcaster started: /odom -> /tf");
+    RCLCPP_INFO(
+      this->get_logger(),
+      "OdomTfBroadcaster started: /odom (BEST_EFFORT) -> /tf + /odom_reliable (RELIABLE)");
   }
 
 private:
@@ -30,8 +34,15 @@ private:
       return;
     }
 
+    // 用香橙派本机时钟重打时间戳，消除 ESP32 micro-ROS 里程计 ~40~80ms 时钟滞后导致的
+    // AMCL 拒收 2D Pose Estimate（extrapolation into the future）与 RViz2 丢弃激光帧
+    const auto stamp = this->now();
+    auto reliable_msg = *msg;
+    reliable_msg.header.stamp = stamp;
+    odom_reliable_pub_->publish(reliable_msg);
+
     geometry_msgs::msg::TransformStamped t;
-    t.header.stamp = msg->header.stamp;
+    t.header.stamp = stamp;
     t.header.frame_id = msg->header.frame_id.empty() ? "odom" : msg->header.frame_id;
     t.child_frame_id = msg->child_frame_id.empty() ? "base_footprint" : msg->child_frame_id;
     t.transform.translation.x = p.x;
@@ -43,6 +54,7 @@ private:
   }
 
   std::unique_ptr<tf2_ros::TransformBroadcaster> tf_broadcaster_;
+  rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr odom_reliable_pub_;
   rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_sub_;
 };
 
