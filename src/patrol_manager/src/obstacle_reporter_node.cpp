@@ -16,6 +16,7 @@ public:
     half_angle_rad_ = static_cast<float>(this->declare_parameter<double>("half_angle_rad", 0.26));
     angle_offset_rad_ = static_cast<float>(this->declare_parameter<double>("angle_offset_rad", 0.0));
     min_valid_range_m_ = static_cast<float>(this->declare_parameter<double>("min_valid_range_m", 0.15));
+    min_close_rays_ = std::max(1, static_cast<int>(this->declare_parameter<int>("min_close_rays", 3)));
     required_hits_ = this->declare_parameter<int>("required_hits", 3);
     cooldown_sec_ = this->declare_parameter<double>("cooldown_sec", 20.0);
     retreat_x_ = this->declare_parameter<double>("retreat_x", 1.0);
@@ -33,14 +34,15 @@ public:
 
     RCLCPP_INFO(
       this->get_logger(),
-      "ObstacleReporter started (threshold=%.2f m, half_angle=%.2f rad, cooldown=%.1f s, retreat=(%.2f, %.2f)).",
-      threshold_m_, half_angle_rad_, cooldown_sec_, retreat_x_, retreat_y_);
+      "ObstacleReporter started (threshold=%.2f m, half_angle=%.2f rad, min_close_rays=%d, required_hits=%d, cooldown=%.1f s, retreat=(%.2f, %.2f)).",
+      threshold_m_, half_angle_rad_, min_close_rays_, required_hits_, cooldown_sec_, retreat_x_, retreat_y_);
   }
 
 private:
-  // 激光回调：1) 找正前方最小有效距离 -> 2) 连续帧防抖 -> 3) 冷却后上报
+  // 激光回调：1) 统计正前方近距命中光束数 -> 2) 多光束 + 连续帧防抖 -> 3) 冷却后上报
   void on_scan(sensor_msgs::msg::LaserScan::ConstSharedPtr scan) {
     bool found = false;
+    int close_rays = 0;
     float min_dist = scan->range_max + 1.0f;
     const float valid_min = std::max(scan->range_min, min_valid_range_m_);
 
@@ -56,6 +58,9 @@ private:
       if (!std::isfinite(r) || r < valid_min || r > scan->range_max) {
         continue;
       }
+      if (r < threshold_m_) {
+        ++close_rays;
+      }
       if (r < min_dist) {
         min_dist = r;
         found = true;
@@ -64,11 +69,12 @@ private:
 
     if (found) {
       RCLCPP_INFO_THROTTLE(
-        this->get_logger(), *this->get_clock(), 500, "front_min = %.2f m", min_dist);
+        this->get_logger(), *this->get_clock(), 500,
+        "front_min = %.2f m (close_rays=%d)", min_dist, close_rays);
     }
 
-    // 防抖计数：只要有一帧恢复空旷就清零
-    if (found && min_dist < threshold_m_) {
+    // 多光束 + 连续帧防抖：过滤单点噪点与细椅子腿，只要有一帧未达标就清零
+    if (found && close_rays >= min_close_rays_) {
       ++hit_count_;
     } else {
       hit_count_ = 0;
@@ -87,15 +93,15 @@ private:
     last_report_time_ = now;
     has_reported_ = true;
     hit_count_ = 0;
-    publish_incident(min_dist);
+    publish_incident(min_dist, close_rays);
   }
 
   // 打包并发布高优报警工单给 mission_manager
-  void publish_incident(float min_dist) {
+  void publish_incident(float min_dist, int close_rays) {
     RCLCPP_WARN(
       this->get_logger(),
-      "OBSTACLE DETECTED #%d! front_min = %.2f m -> retreat (%.2f, %.2f)",
-      trigger_count_, min_dist, retreat_x_, retreat_y_);
+      "OBSTACLE DETECTED #%d! front_min = %.2f m (close_rays=%d) -> retreat (%.2f, %.2f)",
+      trigger_count_, min_dist, close_rays, retreat_x_, retreat_y_);
 
     patrol_interfaces::msg::Incident m;
     m.id = "obstacle-" + std::to_string(trigger_count_);
@@ -117,6 +123,7 @@ private:
   float half_angle_rad_{0.26f};
   float angle_offset_rad_{0.0f};
   float min_valid_range_m_{0.15f};
+  int min_close_rays_{3};
   int required_hits_{3};
   double cooldown_sec_{20.0};
   double retreat_x_{1.0};

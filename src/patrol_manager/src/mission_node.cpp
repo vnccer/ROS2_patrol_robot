@@ -174,7 +174,7 @@ public:
              patrol_interfaces::srv::CancelPending::Response::SharedPtr res) {
         res->success = mission_->cancel_pending(req->id);
         res->message =
-          res->success ? "Pending incident cancelled." : "ID not found in pendingqueue.";
+          res->success ? "Pending incident cancelled." : "ID not found in pending queue.";
       });
 
     estop_ = create_service<std_srvs::srv::Trigger>(
