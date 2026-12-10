@@ -1,4 +1,4 @@
-# FishBot 真机小场地（宿舍场景）slam_toolbox 异步建图配置
+# FishBot 真机（宿舍过道场景）slam_toolbox 异步建图配置
 slam_toolbox:
   ros__parameters:
     # 求解器
@@ -17,27 +17,27 @@ slam_toolbox:
     use_sim_time: false
     mode: mapping
 
-    # 宿舍小场地高分辨率 + 高频更新参数
-    resolution: 0.025
-    max_laser_range: 6.0
-    minimum_time_interval: 0.25
+    # 宿舍过道建图分辨率与更新参数（0.05 m/px 兼顾建图精度与香橙派 ARM64 算力）
+    resolution: 0.05
+    max_laser_range: 8.0
+    minimum_time_interval: 0.35
     transform_publish_period: 0.05
-    map_update_interval: 1.0
+    map_update_interval: 1.5
     transform_timeout: 0.5
     tf_buffer_duration: 30.0
     stack_size_to_use: 40000000
     enable_interactive_mode: false
 
-    # 缩小触发建图帧的最小移动距离与转角（默认 0.5m / 0.5rad 对 1m 场地过大）
+    # 过道中距离建图关键帧触发阈值与闭环搜索范围
     use_scan_matching: true
     use_scan_barycenter: true
-    minimum_travel_distance: 0.10
-    minimum_travel_heading: 0.15
+    minimum_travel_distance: 0.20
+    minimum_travel_heading: 0.20
     scan_buffer_size: 10
-    scan_buffer_maximum_scan_distance: 6.0
+    scan_buffer_maximum_scan_distance: 8.0
     link_match_minimum_response_fine: 0.1
     link_scan_maximum_distance: 1.5
-    loop_search_maximum_distance: 2.0
+    loop_search_maximum_distance: 3.0
     do_loop_closing: true
     loop_match_minimum_chain_size: 8
     loop_match_maximum_variance_coarse: 3.0

@@ -10,7 +10,7 @@ Visualization Manager:
   Displays:
     - Class: rviz_default_plugins/Grid
       Name: Grid
-      Enabled: true
+      Enabled: false
       Reference Frame: <Fixed Frame>
       Plane: XY
       Cell Size: 0.20
@@ -34,7 +34,7 @@ Visualization Manager:
       Show Axes: true
       Show Names: true
     - Class: rviz_default_plugins/Map
-      Name: Dorm Map
+      Name: Corridor Map
       Enabled: true
       Topic:
         Depth: 1
@@ -43,7 +43,7 @@ Visualization Manager:
         Reliability Policy: Reliable
         Value: /map
       Color Scheme: map
-      Alpha: 1.0
+      Alpha: 0.90
       Draw Behind: true
     - Class: rviz_default_plugins/Map
       Name: Global Costmap
@@ -121,7 +121,7 @@ Visualization Manager:
         Reliability Policy: Best Effort
         Value: /scan
       Style: Spheres
-      Size (m): 0.010
+      Size (m): 0.015
       Color Transformer: FlatColor
       Color: 255; 75; 75
       Alpha: 1
@@ -187,12 +187,12 @@ Visualization Manager:
       Name: Current View
       Target Frame: <Fixed Frame>
       Focal Point:
-        X: 0.35
-        Y: -0.32
+        X: 1.75
+        Y: 0.0
         Z: 0.05
-      Distance: 1.55
-      Pitch: 1.50
-      Yaw: 3.141593
+      Distance: 9.5
+      Pitch: 1.55
+      Yaw: -1.570796
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05
       Invert Z Axis: false
