@@ -1,4 +1,4 @@
-"""Dependency-free velocity watchdog policy, shared with unit tests."""
+"""Dependency-free velocity watchdog policy."""
 import math
 
 class GuardPolicy:

@@ -47,12 +47,12 @@ def current_domain_id():
     return os.environ.get('ROS_DOMAIN_ID', '0').strip() or '0'
 
 
-def lock_path(domain_id=None):
-    domain = re.sub(r'[^A-Za-z0-9_.-]', '_', domain_id or current_domain_id())
+def lock_path(domain_id):
+    domain = re.sub(r'[^A-Za-z0-9_.-]', '_', domain_id)
     return Path(f'/tmp/patrol_robot_{os.getuid()}_domain_{domain}.lock')
 
 
-def acquire_instance_lock(domain_id=None):
+def acquire_instance_lock(domain_id):
     """Acquire a non-blocking advisory lock so only one supervisor runs per ROS domain."""
     path = lock_path(domain_id)
     fd = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
@@ -110,16 +110,13 @@ def _proc_domain_id(proc_dir):
     return '0'
 
 
-def find_existing_patrol_processes(domain_id=None, ignore_pids=None):
+def find_existing_patrol_processes(domain_id):
     """Inspect /proc for stray patrol nodes owned by this user on the same ROS domain."""
     proc_root = Path('/proc')
     if not proc_root.is_dir():
         return []
-    target_domain = domain_id or current_domain_id()
     uid = os.getuid()
     ignored = {os.getpid(), os.getppid()}
-    if ignore_pids:
-        ignored.update(ignore_pids)
 
     found = []
     for entry in proc_root.iterdir():
@@ -147,7 +144,7 @@ def find_existing_patrol_processes(domain_id=None, ignore_pids=None):
         if not label:
             continue
         proc_domain = _proc_domain_id(entry)
-        if proc_domain is not None and proc_domain != target_domain:
+        if proc_domain is not None and proc_domain != domain_id:
             continue
         found.append((pid, label))
     return sorted(found)
@@ -280,15 +277,7 @@ def shutdown_ros():
         rclpy.try_shutdown()
 
 
-def supervise(
-    arguments,
-    launch_cmd=None,
-    shutdown_cmd=None,
-    check_existing=True,
-    sigint_timeout=15.0,
-    grace_timeout=1.5,
-    term_timeout=5.0,
-):
+def supervise(arguments):
     domain = current_domain_id()
     lock_fd, holder_pid = acquire_instance_lock(domain)
     if lock_fd is None:
@@ -312,27 +301,26 @@ def supervise(
     process = None
     pgid = None
     try:
-        if check_existing:
-            existing = find_existing_patrol_processes(domain)
-            if existing:
-                print(
-                    f'[patrol] Found existing patrol processes on ROS_DOMAIN_ID={domain}:',
-                    file=sys.stderr,
-                    flush=True,
-                )
-                for pid, label in existing:
-                    print(f'  - PID {pid}: {label}', file=sys.stderr, flush=True)
-                print(
-                    '[patrol] Stop them first before starting a new instance:\n'
-                    f'  pkill -f "{CLEANUP_PATTERN}"',
-                    file=sys.stderr,
-                    flush=True,
-                )
-                return 1
+        existing = find_existing_patrol_processes(domain)
+        if existing:
+            print(
+                f'[patrol] Found existing patrol processes on ROS_DOMAIN_ID={domain}:',
+                file=sys.stderr,
+                flush=True,
+            )
+            for pid, label in existing:
+                print(f'  - PID {pid}: {label}', file=sys.stderr, flush=True)
+            print(
+                '[patrol] Stop them first before starting a new instance:\n'
+                f'  pkill -f "{CLEANUP_PATTERN}"',
+                file=sys.stderr,
+                flush=True,
+            )
+            return 1
 
         previous = {sig: signal.signal(sig, request_stop) for sig in handled_signals}
 
-        cmd = launch_cmd or ['ros2', 'launch', 'patrol_bringup', 'system.launch.py', *arguments]
+        cmd = ['ros2', 'launch', 'patrol_bringup', 'system.launch.py', *arguments]
         # Terminal Ctrl+C / close (SIGHUP) reaches this supervisor first, rather
         # than shutting down every ROS context while actions are still running.
         process = subprocess.Popen(cmd, start_new_session=True)
@@ -344,7 +332,7 @@ def supervise(
                 pass
 
         print('\n[patrol] Stopping patrol and shutting down Nav2...', flush=True)
-        helper_cmd = shutdown_cmd or [sys.executable, str(Path(__file__).resolve()), '--shutdown']
+        helper_cmd = [sys.executable, str(Path(__file__).resolve()), '--shutdown']
         try:
             result = subprocess.run(
                 helper_cmd,
@@ -357,23 +345,22 @@ def supervise(
         if process.poll() is None:
             process.send_signal(signal.SIGINT)
         try:
-            result = process.wait(timeout=sigint_timeout)
+            result = process.wait(timeout=15.0)
         except subprocess.TimeoutExpired:
             print('[patrol] Launch did not exit; terminating process group.', flush=True)
-            cleanup_process_group(process, pgid, grace_timeout=0.0, term_timeout=term_timeout)
+            cleanup_process_group(process, pgid, grace_timeout=0.0, term_timeout=5.0)
             pgid = None
             return 1
 
         # Wait briefly for children (e.g. velocity_guard final stop Twist) to finish
         # exiting cleanly before escalating to the whole process group.
-        cleanup_process_group(process, pgid, grace_timeout=grace_timeout, term_timeout=term_timeout)
+        cleanup_process_group(process, pgid, grace_timeout=1.5, term_timeout=5.0)
         pgid = None
         return 0 if result in (0, -signal.SIGINT) else result
     finally:
         try:
             if pgid is not None:
-                cleanup_process_group(
-                    process, pgid, grace_timeout=grace_timeout, term_timeout=term_timeout)
+                cleanup_process_group(process, pgid, grace_timeout=1.5, term_timeout=5.0)
         finally:
             for sig, handler in previous.items():
                 signal.signal(sig, handler)
