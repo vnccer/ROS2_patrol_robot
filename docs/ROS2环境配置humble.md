@@ -120,10 +120,14 @@ ros2 run demo_nodes_cpp listener
 
 参考：[清华 ROS2 镜像配置](https://mirrors.tuna.tsinghua.edu.cn/help/ros2/)、[清华 Ubuntu 镜像配置](https://mirrors.tuna.tsinghua.edu.cn/help/ubuntu/)、[Humble 官方安装说明](https://github.com/ros2/ros2_documentation/blob/humble/source/Installation/Ubuntu-Install-Debs.rst)。以上为文档修改，尚未在新虚拟机中执行验证。
 
-# 基础认知
+# 缩写
 
 ROS（Robot Operating System, 机器人操作系统） 
+
 RMW（ROS Middleware Interface，ROS中间件接口）
+
 RCL（ROS 2 Client Library，ROS2客户端库）
+
 DDS（Data Distribution Service，数据分发服务）
+
 RTPS（Real-time Publish-Subscribe，实时发布订阅协议）
