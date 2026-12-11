@@ -19,10 +19,10 @@ def setup(context):
     nav_delay = float(LaunchConfiguration('nav_start_delay').perform(context))
 
     hardware = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(str(root / 'launch/real_hardware.launch.py'))
+        PythonLaunchDescriptionSource(str(root / 'launch/include/real_hardware.launch.py'))
     )
     nav2 = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(str(root / 'launch/real_nav2.launch.py')),
+        PythonLaunchDescriptionSource(str(root / 'launch/include/real_nav2.launch.py')),
         launch_arguments={
             'map': map_path,
             'nav_params': nav_params,

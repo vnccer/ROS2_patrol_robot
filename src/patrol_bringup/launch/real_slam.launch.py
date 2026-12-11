@@ -14,7 +14,7 @@ def setup(context):
     slam_launch = Path(share('slam_toolbox')) / 'launch/online_async_launch.py'
 
     hardware = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(str(root / 'launch/real_hardware.launch.py'))
+        PythonLaunchDescriptionSource(str(root / 'launch/include/real_hardware.launch.py'))
     )
     slam = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(str(slam_launch)),
