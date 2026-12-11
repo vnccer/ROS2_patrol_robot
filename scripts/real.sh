@@ -55,7 +55,8 @@ case "$cmd" in
     usage
     ;;
   sync)
-    exec rsync -av \
+    exec rsync -av --delete \
+      --filter='P /src/patrol_bringup/maps/**' \
       --exclude='build' --exclude='install' --exclude='log' --exclude='.git' \
       --exclude='__pycache__' --exclude='*.pyc' --exclude='.vscode' --exclude='test_results' \
       "$TASK_ROOT/" "$PI_HOST:$PI_DIR/"
