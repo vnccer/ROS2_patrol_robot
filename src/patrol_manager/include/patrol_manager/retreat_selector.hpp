@@ -4,7 +4,6 @@
 #include <cmath>
 #include <limits>
 #include <optional>
-#include <utility>
 #include <vector>
 
 namespace patrol {
@@ -84,8 +83,8 @@ inline RetreatChoice select_retreat_target(
   const double min_rear_cos =
     std::isfinite(cfg.min_rear_cos) ? std::clamp(cfg.min_rear_cos, 0.0, 1.0) : 0.0;
 
-  auto find_nearest_rear_safe = [&](double min_dist, double min_cos)
-    -> std::optional<std::pair<Point2D, double>> {
+  auto find_nearest_rear_safe = [&](double min_dist, double min_cos, RetreatStrategy strategy)
+    -> std::optional<RetreatChoice> {
     bool found = false;
     Point2D best{};
     double best_dist = std::numeric_limits<double>::infinity();
@@ -112,12 +111,13 @@ inline RetreatChoice select_retreat_target(
     if (!found) {
       return std::nullopt;
     }
-    return std::make_pair(best, best_dist);
+    return RetreatChoice{best, strategy, best_dist};
   };
 
   // 策略 1：优先从候选安全点中选位于车后方且距离 >= min_safe_point_dist_m 的最近安全点
-  if (const auto rear_safe = find_nearest_rear_safe(cfg.min_safe_point_dist_m, min_rear_cos)) {
-    return {rear_safe->first, RetreatStrategy::RearSafePoint, rear_safe->second};
+  if (const auto rear_safe = find_nearest_rear_safe(
+        cfg.min_safe_point_dist_m, min_rear_cos, RetreatStrategy::RearSafePoint)) {
+    return *rear_safe;
   }
 
   // 策略 2：无合适后方安全点时，结合后向激光最小净空动态计算车尾反方向退避点
@@ -137,8 +137,9 @@ inline RetreatChoice select_retreat_target(
   }
 
   // 兜底 1：若后向激光空间不足以动态退避，但存在较近的后半平面安全点，仍选后方而非障碍前方
-  if (const auto relaxed = find_nearest_rear_safe(cfg.relaxed_safe_min_dist_m, 0.0)) {
-    return {relaxed->first, RetreatStrategy::RelaxedRearSafePoint, relaxed->second};
+  if (const auto relaxed = find_nearest_rear_safe(
+        cfg.relaxed_safe_min_dist_m, 0.0, RetreatStrategy::RelaxedRearSafePoint)) {
+    return *relaxed;
   }
 
   // 兜底 2：静态默认撤离点

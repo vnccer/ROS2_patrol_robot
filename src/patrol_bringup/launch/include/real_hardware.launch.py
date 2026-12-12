@@ -34,6 +34,7 @@ def setup(context):
     lidar_delay = float(LaunchConfiguration('lidar_start_delay').perform(context))
     enable_watchdog = LaunchConfiguration('enable_lidar_watchdog').perform(context).lower() == 'true'
     watchdog_timeout = LaunchConfiguration('lidar_watchdog_timeout_sec').perform(context)
+    watchdog_cooldown = LaunchConfiguration('lidar_watchdog_cooldown_sec').perform(context)
     check_agent = LaunchConfiguration('check_agent').perform(context).lower() == 'true'
     agent_udp_port = int(LaunchConfiguration('agent_udp_port').perform(context))
 
@@ -94,8 +95,9 @@ def setup(context):
             ExecuteProcess(
                 cmd=[
                     sys.executable, '-u', watchdog_script,
-                    '--startup-grace', f'{max(10.0, lidar_delay + 7.0):.1f}',
+                    '--startup-grace', f'{max(15.0, lidar_delay + 12.0):.1f}',
                     '--timeout', watchdog_timeout,
+                    '--cooldown', watchdog_cooldown,
                 ],
                 name='lidar_watchdog',
                 output='screen',
@@ -112,6 +114,8 @@ def generate_launch_description():
         DeclareLaunchArgument('lidar_start_delay', default_value='3.0'),
         DeclareLaunchArgument('enable_lidar_watchdog', default_value='true', choices=['true', 'false']),
         DeclareLaunchArgument('lidar_watchdog_timeout_sec', default_value='3.0'),
+        # 冷却须覆盖 ydlidar_node 完整自愈周期（停止 2.5s + respawn 2s + 握手起转出首帧 ~7s），避免误杀新拉起的雷达
+        DeclareLaunchArgument('lidar_watchdog_cooldown_sec', default_value='18.0'),
         DeclareLaunchArgument('check_agent', default_value='true', choices=['true', 'false']),
         DeclareLaunchArgument('agent_udp_port', default_value='8888'),
         OpaqueFunction(function=setup),

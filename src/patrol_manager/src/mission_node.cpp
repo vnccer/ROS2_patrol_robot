@@ -255,6 +255,22 @@ public:
     });
   }
 
+  // 收到 SIGINT/SIGTERM 退出前，主动暂停并取消在途 Nav2 目标，避免底盘底座继续执行孤儿导航。
+  void cancel_on_shutdown(rclcpp::executors::SingleThreadedExecutor &executor) {
+    if (!mission_->flying) {
+      publish_permit(false);
+      return;
+    }
+    mission_->pause(true, wall_now());
+    tick();
+    const double deadline = wall_now() + 2.0;
+    while (rclcpp::ok() && mission_->flying && nav_->action_server_is_ready() &&
+           wall_now() < deadline) {
+      executor.spin_once(50ms);
+    }
+    tick();
+  }
+
 private:
   bool healthy() const {
     return seen_odom_ && wall_now() - last_odom_ < odom_timeout_;
@@ -542,6 +558,9 @@ int main(int argc, char **argv) {
     executor.add_node(node);
     while (rclcpp::ok() && !stop_requested) {
       executor.spin_once(100ms);
+    }
+    if (rclcpp::ok()) {
+      node->cancel_on_shutdown(executor);
     }
     executor.remove_node(node);
   } catch (const std::exception &e) {

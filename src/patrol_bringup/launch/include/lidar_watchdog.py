@@ -46,9 +46,9 @@ def main():
     parser = argparse.ArgumentParser(description='Watch /scan and restart hung ydlidar_node.')
     parser.add_argument('--topic', default='/scan')
     parser.add_argument('--target', default='ydlidar_node')
-    parser.add_argument('--startup-grace', type=float, default=10.0)
+    parser.add_argument('--startup-grace', type=float, default=15.0)
     parser.add_argument('--timeout', type=float, default=3.0)
-    parser.add_argument('--cooldown', type=float, default=10.0)
+    parser.add_argument('--cooldown', type=float, default=18.0)
     parser.add_argument('--kill-escalate', type=float, default=2.5)
     args, _ = parser.parse_known_args()
 
@@ -74,7 +74,8 @@ def main():
             self.create_timer(0.5, self._on_tick, clock=Clock(clock_type=ClockType.STEADY_TIME))
             self.get_logger().info(
                 f'LidarWatchdog: topic={args.topic}, target={args.target}, '
-                f'timeout={args.timeout:.1f}s, grace={args.startup_grace:.1f}s'
+                f'timeout={args.timeout:.1f}s, cooldown={args.cooldown:.1f}s, '
+                f'grace={args.startup_grace:.1f}s'
             )
 
         def _on_scan(self, msg: LaserScan):
