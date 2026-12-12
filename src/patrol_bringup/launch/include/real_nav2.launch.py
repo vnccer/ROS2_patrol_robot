@@ -30,12 +30,13 @@ def setup(context):
             ros_arguments=['--log-level', nav_log_level],
         )
 
+    # 控制器与恢复行为统一汇入 raw_cmd_vel 经 velocity_smoother 单出口平滑，消除 BackUp 启动首秒双发布者打架；
+    # 真机 bt_real_bypass.xml 未调用 SmoothPath，省去 smoother_server 常驻进程以节省香橙派内存。
     components = [
         ('nav2_amcl', 'amcl', None, None),
         ('nav2_controller', 'controller_server', None, [('cmd_vel', 'raw_cmd_vel')]),
-        ('nav2_smoother', 'smoother_server', None, None),
         ('nav2_planner', 'planner_server', None, None),
-        ('nav2_behaviors', 'behavior_server', None, [('cmd_vel', cmd_out)]),
+        ('nav2_behaviors', 'behavior_server', None, [('cmd_vel', 'raw_cmd_vel')]),
         ('nav2_bt_navigator', 'bt_navigator', [params_path, {'default_nav_to_pose_bt_xml': bt_xml}], None),
         ('nav2_velocity_smoother', 'velocity_smoother', None, [('cmd_vel', 'raw_cmd_vel'), ('cmd_vel_smoothed', cmd_out)]),
     ]

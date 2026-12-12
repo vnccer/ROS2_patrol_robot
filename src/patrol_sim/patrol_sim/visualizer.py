@@ -250,13 +250,24 @@ class SceneVisualizer(Node):
         self.trail_pub = self.create_publisher(NavPath, 'patrol/trail', latched)
 
         self.status = None
-        self.incidents = {}  # id -> (x, y, priority)
+        self.incidents = {}  # confirmed active/pending id -> (x, y, priority)
+        self.candidates = {}  # awaiting mission_manager accepted record
+        self.accepted_ids = set()
         self.fallback_incident = None  # (id, x, y, priority) recovered from /plan or /odom
         self.robot_xy = None
         # Keep ~17.6 m (~3/4 lap) as a clean dynamic comet tail without multi-lap overlap.
         self.trail = deque(maxlen=220)
         self.last_trail_xy = None
         self.dirty = True
+        self._patrol_loop_points = []
+        if len(self.waypoints) >= 2:
+            n = len(self.waypoints)
+            for i in range(n):
+                x0, y0, _ = self.waypoints[i]
+                x1, y1, _ = self.waypoints[(i + 1) % n]
+                self._patrol_loop_points.extend(
+                    dashed_segment_points((x0, y0), (x1, y1), z=0.012)
+                )
 
         self.create_subscription(Odometry, 'odom', self.on_odom, qos_profile_sensor_data)
         self.create_subscription(NavPath, 'plan', self.on_plan, 10)
@@ -442,20 +453,39 @@ class SceneVisualizer(Node):
             self.dirty = True
 
     def on_incident(self, msg):
-        if msg.target.header.frame_id and msg.target.header.frame_id != self.frame:
+        if msg.target.header.frame_id != self.frame:
             return
         x = msg.target.pose.position.x
         y = msg.target.pose.position.y
-        if math.isfinite(x) and math.isfinite(y) and msg.id:
-            self.incidents[msg.id] = (x, y, int(msg.priority))
+        if not (math.isfinite(x) and math.isfinite(y) and msg.id):
+            return
+        # Never let a duplicate/replayed message overwrite an already accepted incident.
+        if msg.id in self.incidents:
+            return
+        entry = (x, y, int(msg.priority))
+        if msg.id in self.accepted_ids:
+            self.incidents[msg.id] = entry
             if self.fallback_incident is not None and self.fallback_incident[0] == msg.id:
                 self.fallback_incident = None
             self.dirty = True
+        else:
+            if len(self.candidates) >= 256:
+                self.candidates.pop(next(iter(self.candidates)))
+            self.candidates[msg.id] = entry
 
     def on_record(self, msg):
-        if msg.kind in TERMINAL_KINDS:
-            if msg.kind == 'rejected' and self.status is not None and self.status.active_id == msg.task_id:
-                return
+        if msg.kind == 'accepted':
+            self.accepted_ids.add(msg.task_id)
+            if msg.task_id in self.candidates and msg.task_id not in self.incidents:
+                self.incidents[msg.task_id] = self.candidates.pop(msg.task_id)
+                if self.fallback_incident is not None and self.fallback_incident[0] == msg.task_id:
+                    self.fallback_incident = None
+                self.dirty = True
+        elif msg.kind in ('duplicate', 'rejected'):
+            self.candidates.pop(msg.task_id, None)
+        elif msg.kind in TERMINAL_KINDS:
+            self.candidates.pop(msg.task_id, None)
+            self.accepted_ids.discard(msg.task_id)
             if msg.task_id in self.incidents:
                 del self.incidents[msg.task_id]
                 self.dirty = True
@@ -491,15 +521,11 @@ class SceneVisualizer(Node):
         arr.markers.append(clear_all)
 
         # 1. Dashed patrol circuit guide (distinct from solid cyan traveled trail)
-        if len(self.waypoints) >= 2:
+        if self._patrol_loop_points:
             loop = make_marker(self.frame, stamp, 'patrol_loop', 0, Marker.LINE_LIST)
             loop.scale.x = 0.020
             loop.color = rgba(0.38, 0.48, 0.60, 0.55)
-            n = len(self.waypoints)
-            for i in range(n):
-                x0, y0, _ = self.waypoints[i]
-                x1, y1, _ = self.waypoints[(i + 1) % n]
-                loop.points.extend(dashed_segment_points((x0, y0), (x1, y1), z=0.012))
+            loop.points = self._patrol_loop_points
             arr.markers.append(loop)
 
         # Compute centroid so each WP label offsets cleanly inward onto open floor,

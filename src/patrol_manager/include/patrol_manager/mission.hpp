@@ -4,9 +4,9 @@
 #include <cmath>
 #include <cstdint>
 #include <optional>
-#include <set>
 #include <stdexcept>
 #include <string>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -151,7 +151,7 @@ public:
   }
 
   bool recover(bool healthy) {
-    if (!healthy || flying || cancelling) {
+    if (fault.empty() || !healthy || flying || cancelling) {
       return false;
     }
     fault.clear();
@@ -341,7 +341,7 @@ private:
     handling = false;
   }
 
-  std::set<std::string> known;
+  std::unordered_set<std::string> known;
   std::vector<Effect> effects;
   uint64_t sequence{0};
   double started{0};

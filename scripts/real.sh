@@ -109,7 +109,7 @@ case "$cmd" in
     fi
     ;;
   fix-lidar)
-    if pkill -f ydlidar_node; then
+    if pkill -x ydlidar_node; then
       echo "已结束 ydlidar_node，real_hardware.launch.py 将在 2 秒后自动拉起。"
     else
       echo "未检测到运行中的 ydlidar_node。"

@@ -1,5 +1,4 @@
 # FishBot 真机宿舍过道场景（maps/corridor.yaml）巡检配置
-# TODO: 完成宿舍过道 SLAM 建图后，在 RViz2 中使用 Publish Point 采集过道巡检航点，按 [x, y, yaw, ...] 填入 waypoints
 # 注意：waypoints 为空时 mission_manager 会拒绝启动，避免在未标定航点前误发车。
 mission_manager:
   ros__parameters:

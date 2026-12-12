@@ -4,6 +4,7 @@
 #include <cmath>
 #include <limits>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace patrol {
@@ -80,33 +81,43 @@ inline RetreatChoice select_retreat_target(
 
   const double fx = std::cos(pose->yaw);
   const double fy = std::sin(pose->yaw);
+  const double min_rear_cos =
+    std::isfinite(cfg.min_rear_cos) ? std::clamp(cfg.min_rear_cos, 0.0, 1.0) : 0.0;
+
+  auto find_nearest_rear_safe = [&](double min_dist, double min_cos)
+    -> std::optional<std::pair<Point2D, double>> {
+    bool found = false;
+    Point2D best{};
+    double best_dist = std::numeric_limits<double>::infinity();
+    for (const auto &p : cfg.safe_points) {
+      if (!finite_point(p)) {
+        continue;
+      }
+      const double dx = p.x - pose->x;
+      const double dy = p.y - pose->y;
+      const double dist = std::hypot(dx, dy);
+      if (dist < min_dist) {
+        continue;
+      }
+      const double forward_proj = dx * fx + dy * fy;
+      if (forward_proj >= -min_cos * dist) {
+        continue;
+      }
+      if (dist < best_dist) {
+        best_dist = dist;
+        best = p;
+        found = true;
+      }
+    }
+    if (!found) {
+      return std::nullopt;
+    }
+    return std::make_pair(best, best_dist);
+  };
 
   // 策略 1：优先从候选安全点中选位于车后方且距离 >= min_safe_point_dist_m 的最近安全点
-  bool found_rear_safe = false;
-  Point2D best_rear_safe{};
-  double best_rear_dist = std::numeric_limits<double>::infinity();
-  for (const auto &p : cfg.safe_points) {
-    if (!finite_point(p)) {
-      continue;
-    }
-    const double dx = p.x - pose->x;
-    const double dy = p.y - pose->y;
-    const double dist = std::hypot(dx, dy);
-    if (dist < cfg.min_safe_point_dist_m) {
-      continue;
-    }
-    const double forward_proj = dx * fx + dy * fy;
-    if (forward_proj >= -cfg.min_rear_cos * dist) {
-      continue;
-    }
-    if (dist < best_rear_dist) {
-      best_rear_dist = dist;
-      best_rear_safe = p;
-      found_rear_safe = true;
-    }
-  }
-  if (found_rear_safe) {
-    return {best_rear_safe, RetreatStrategy::RearSafePoint, best_rear_dist};
+  if (const auto rear_safe = find_nearest_rear_safe(cfg.min_safe_point_dist_m, min_rear_cos)) {
+    return {rear_safe->first, RetreatStrategy::RearSafePoint, rear_safe->second};
   }
 
   // 策略 2：无合适后方安全点时，结合后向激光最小净空动态计算车尾反方向退避点
@@ -126,31 +137,8 @@ inline RetreatChoice select_retreat_target(
   }
 
   // 兜底 1：若后向激光空间不足以动态退避，但存在较近的后半平面安全点，仍选后方而非障碍前方
-  bool found_relaxed = false;
-  Point2D best_relaxed{};
-  double best_relaxed_dist = std::numeric_limits<double>::infinity();
-  for (const auto &p : cfg.safe_points) {
-    if (!finite_point(p)) {
-      continue;
-    }
-    const double dx = p.x - pose->x;
-    const double dy = p.y - pose->y;
-    const double dist = std::hypot(dx, dy);
-    if (dist < cfg.relaxed_safe_min_dist_m) {
-      continue;
-    }
-    const double forward_proj = dx * fx + dy * fy;
-    if (forward_proj >= 0.0) {
-      continue;
-    }
-    if (dist < best_relaxed_dist) {
-      best_relaxed_dist = dist;
-      best_relaxed = p;
-      found_relaxed = true;
-    }
-  }
-  if (found_relaxed) {
-    return {best_relaxed, RetreatStrategy::RelaxedRearSafePoint, best_relaxed_dist};
+  if (const auto relaxed = find_nearest_rear_safe(cfg.relaxed_safe_min_dist_m, 0.0)) {
+    return {relaxed->first, RetreatStrategy::RelaxedRearSafePoint, relaxed->second};
   }
 
   // 兜底 2：静态默认撤离点

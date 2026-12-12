@@ -44,7 +44,10 @@ def setup(context):
     is_retreat = (patrol_mode == 'retreat')
 
     if not enable_obstacle:
-        mode_banner = '[real_patrol] 巡检模式: bypass（已关闭前向报警节点，纯 Nav2 后退 0.30m 重规划绕障）'
+        mode_banner = (
+            f'[real_patrol] 巡检模式: {patrol_mode}（已关闭前向报警节点，'
+            '纯 Nav2 后退 0.30m 重规划绕障；retreat 自动撤离不会触发）'
+        )
     elif is_retreat:
         dyn_desc = f'动态后退 {dynamic_retreat_dist_m:.2f}m(含后向激光校验)' if enable_dynamic_retreat else '关闭动态后退'
         mode_banner = (

@@ -28,7 +28,7 @@ mission_manager (C++17: 状态机 / 优先队列 / 取消屏障 / 恢复 / 审�
 
 - **解耦的 C++17 核心调度（`mission.hpp`）**：与 ROS2 通信层解耦，可直接独立单元测试；支持多点循环巡逻、事件优先级抢占（1～100，同级 FIFO）、嵌套抢占、显式取消屏障（等待旧 Action 终结再派发）、递增 `token` 防旧回调污染、巡逻点断点恢复、进程内 ID 去重、队列 TTL 过期、排队报警撤销、有限重试与故障锁存。
 - **导航进度估算（`feedback_path.hpp`）**：基于当前目标派发后匹配坐标系与终点的 `/plan` 估算剩余路径长度，避免目标切换首帧读取旧路径残留距离。
-- **激光异物感知节点（`obstacle_reporter_node.cpp`）**：使用 `SensorDataQoS` 订阅 `/scan`，经角度归一、近距盲区过滤、多光束同时命中确认（`min_close_rays`）、连续帧防抖与冷却防刷屏后，自动向 `/patrol/incidents` 上报高优报警工单形成「感知 → 决策 → 导航」闭环；9 个核心参数全部外置，便于仿真与真机免重编调参。
+- **激光异物感知与撤离决策（`obstacle_reporter_node.cpp` + `retreat_selector.hpp`）**：使用 `SensorDataQoS` 订阅 `/scan`，经角度归一、近距盲区过滤、多光束同时命中确认（`min_close_rays`）、连续帧防抖与单调时钟冷却后，按模式输出终端报警（`bypass` 交由 Nav2 后退绕行）或结合 TF 朝向与后向激光净空动态选择后方撤离点上报 `/patrol/incidents`（`retreat`）；全部核心检测与撤离参数外置，仿真与真机免重编调参。
 - **运动安全看门狗（`velocity_guard`）**：统一接管 `/cmd_vel` 出口，持续校验运动许可、速度指令、里程计和激光数据新鲜度，任一超时自动输出零速度并做速度限幅，仿真与真机均可复用。
 - **轻量仿真与真机解耦**：默认使用轻量二维差速/激光仿真流畅运行真实 Nav2；迁移到 FishBot + 香橙派真机时仅需替换最底层驱动、定位（AMCL / `slam_toolbox`）与 URDF，上层核心零代码重写。
 
@@ -130,7 +130,7 @@ ros2 topic echo /patrol/records
 ### 4.4 单元测试与黑盒验收
 
 ```bash
-# 1. C++ 核心单元测试（mission_core + feedback_path）
+# 1. C++ 核心单元测试（mission_core + feedback_path + retreat_selector）
 colcon test --packages-select patrol_manager --event-handlers console_direct+
 colcon test-result --verbose
 
@@ -143,7 +143,7 @@ python3 tools/ros_acceptance.py
 上层调度（`patrol_manager`）、激光感知（`obstacle_reporter_node`）、自定义接口（`patrol_interfaces`）和速度安全门禁（`velocity_guard`）已完整迁移至 **FishBot 二驱 + 香橙派 OPI3B + MiniV1 激光雷达** 真机并跑通宿舍过道 6 点往返巡检与异物抢占闭环：
 
 1. **硬件底座**：`real_hardware.launch.py` 收编真机 URDF（`fishbot.urdf`）、`odom_tf_broadcaster`（`/odom_reliable` 与时钟对齐）、雷达 TCP 桥接、`ydlidar_node` 与 `/scan` 断流看门狗；
-2. **场景一键启动**：建图（`real_slam.launch.py`）、打点/手动点测（`real_nav_manual.launch.py`）、巡检准备底座（`real_patrol_base.launch.py` + `/reinitialize_global_localization` 全局自动定位）与上层发车（`real_patrol.launch.py` 默认丝滑巡检，传 `enable_obstacle_reporter:=true` 开启异物抢占撤回演示）；
+2. **场景一键启动**：建图（`real_slam.launch.py`）、打点/手动点测（`real_nav_manual.launch.py`）、巡检准备底座（`real_patrol_base.launch.py` + `bt_real_bypass.xml` 绕障行为树）与上层发车（`real_patrol.launch.py` 默认 `patrol_mode:=bypass` 遇障报警并由 Nav2 后退 `0.30 m` 重规划绕行，传 `patrol_mode:=retreat` 切换至三层动态后向安全撤离抢占）；
 3. **运维与详细步骤**：执行 `bash scripts/real.sh help` 或查阅 [docs/真机部署记录.md](docs/真机部署记录.md)。
 
 ## 6. 个人学习与开发文档

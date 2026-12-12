@@ -119,6 +119,16 @@ int main() {
             "missing rear scan must not trigger blind dynamic retreat");
     }
 
+    // 10. 负值 min_rear_cos 会被钳位到 0，不会误选车前方的安全点
+    {
+      patrol::RetreatConfig neg_cfg = cfg;
+      neg_cfg.safe_points = {{2.0, 0.0}};
+      neg_cfg.min_rear_cos = -0.50;
+      const auto c = patrol::select_retreat_target(neg_cfg, patrol::Pose2D{0.0, 0.0, 0.0}, 1.50);
+      check(c.strategy == patrol::RetreatStrategy::DynamicBackward,
+            "negative min_rear_cos must not select front safe point");
+    }
+
     std::cout << "PASS: " << checks << " retreat selector checks\n";
     return 0;
   } catch (const std::exception &e) {

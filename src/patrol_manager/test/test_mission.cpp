@@ -114,6 +114,7 @@ int main() {
       m.trip("sensor lost", 2);
       check(!m.recover(false), "unhealthy recovery refused");
       check(m.recover(true), "healthy recovery accepted");
+      check(!m.recover(true), "recover refused when not in fault");
       m.tick(3);
       check(m.paused && !m.flying, "recovery preserves manual pause");
       m.pause(false, 4);

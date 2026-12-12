@@ -37,7 +37,12 @@ class VelocityGuard(Node):
             self.policy.odom_at = time.monotonic()
 
     def scan(self, m):
-        if m.ranges and any(math.isfinite(x) and x >= m.range_min for x in m.ranges):
+        has_max = math.isfinite(m.range_max) and m.range_max > m.range_min
+        if m.ranges and any(
+            (math.isfinite(x) and x >= m.range_min and (not has_max or x <= m.range_max))
+            or (math.isinf(x) and x > 0.0)
+            for x in m.ranges
+        ):
             self.policy.scan_at = time.monotonic()
 
     def tick(self):

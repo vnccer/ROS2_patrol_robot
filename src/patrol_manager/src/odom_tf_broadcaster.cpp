@@ -1,4 +1,5 @@
 #include <cmath>
+#include <exception>
 #include <memory>
 #include <string>
 
@@ -28,9 +29,12 @@ private:
   void on_odom(nav_msgs::msg::Odometry::ConstSharedPtr msg) {
     const auto &p = msg->pose.pose.position;
     const auto &q = msg->pose.pose.orientation;
+    const auto &lin = msg->twist.twist.linear;
+    const auto &ang = msg->twist.twist.angular;
     const double q_norm = q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w;
     if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z) ||
-        !std::isfinite(q_norm) || q_norm < 0.5) {
+        !std::isfinite(q_norm) || q_norm < 0.5 || q_norm > 1.5 ||
+        !std::isfinite(lin.x) || !std::isfinite(lin.y) || !std::isfinite(ang.z)) {
       return;
     }
 
@@ -60,7 +64,13 @@ private:
 
 int main(int argc, char **argv) {
   rclcpp::init(argc, argv);
-  rclcpp::spin(std::make_shared<OdomTfBroadcaster>("odom_tf_broadcaster"));
+  try {
+    rclcpp::spin(std::make_shared<OdomTfBroadcaster>("odom_tf_broadcaster"));
+  } catch (const std::exception &e) {
+    RCLCPP_FATAL(rclcpp::get_logger("odom_tf_broadcaster"), "%s", e.what());
+    rclcpp::shutdown();
+    return 1;
+  }
   rclcpp::shutdown();
   return 0;
 }

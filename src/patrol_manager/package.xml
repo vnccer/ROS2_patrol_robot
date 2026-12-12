@@ -4,7 +4,7 @@
   <name>patrol_manager</name>
   <version>1.0.0</version>
   <description>C++ mission scheduling, priority preemption and Nav2 integration.</description>
-  <maintainer email="you@example.com">Your Name</maintainer>
+  <maintainer email="maintainer@example.com">Patrol project</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>

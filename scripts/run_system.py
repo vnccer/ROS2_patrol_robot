@@ -255,7 +255,7 @@ def shutdown_ros():
                 if not retry:
                     print(f'[patrol] Shutdown: {name} rejected the request.', flush=True)
                     return False
-                rclpy.spin_once(node, timeout_sec=.05)
+                time.sleep(min(.05, max(0., deadline - time.monotonic())))
             print(f'[patrol] Shutdown: {name} timed out.', flush=True)
             return False
         finally:

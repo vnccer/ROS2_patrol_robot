@@ -1,9 +1,13 @@
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <cstdio>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <unistd.h>
 #include <vector>
 
 #include "patrol_interfaces/msg/incident.hpp"
@@ -28,7 +32,7 @@ public:
     angle_offset_rad_ = static_cast<float>(this->declare_parameter<double>("angle_offset_rad", 0.0));
     min_valid_range_m_ = static_cast<float>(this->declare_parameter<double>("min_valid_range_m", 0.15));
     min_close_rays_ = std::max(1, static_cast<int>(this->declare_parameter<int>("min_close_rays", 3)));
-    required_hits_ = this->declare_parameter<int>("required_hits", 3);
+    required_hits_ = std::max(1, static_cast<int>(this->declare_parameter<int>("required_hits", 3)));
     cooldown_sec_ = this->declare_parameter<double>("cooldown_sec", 20.0);
     global_frame_ = this->declare_parameter<std::string>("global_frame", "map");
     robot_base_frame_ = this->declare_parameter<std::string>("robot_base_frame", "base_link");
@@ -41,6 +45,22 @@ public:
     retreat_cfg_.dynamic_retreat_dist_m = this->declare_parameter<double>("dynamic_retreat_dist_m", 0.90);
     retreat_cfg_.min_dynamic_retreat_m = this->declare_parameter<double>("min_dynamic_retreat_m", 0.35);
     retreat_cfg_.rear_clearance_margin_m = this->declare_parameter<double>("rear_clearance_margin_m", 0.35);
+
+    if (!std::isfinite(threshold_m_) || threshold_m_ <= 0.0f ||
+        !std::isfinite(half_angle_rad_) || half_angle_rad_ <= 0.0f ||
+        !std::isfinite(rear_half_angle_rad_) || rear_half_angle_rad_ <= 0.0f ||
+        !std::isfinite(angle_offset_rad_) ||
+        !std::isfinite(min_valid_range_m_) || min_valid_range_m_ < 0.0f ||
+        !std::isfinite(cooldown_sec_) || cooldown_sec_ < 0.0 ||
+        !std::isfinite(retreat_cfg_.fallback.x) || !std::isfinite(retreat_cfg_.fallback.y) ||
+        !std::isfinite(retreat_cfg_.min_rear_cos) ||
+        retreat_cfg_.min_rear_cos < 0.0 || retreat_cfg_.min_rear_cos > 1.0) {
+      throw std::runtime_error("invalid obstacle_reporter_node parameter range");
+    }
+
+    const auto epoch_sec = std::chrono::duration_cast<std::chrono::seconds>(
+      std::chrono::system_clock::now().time_since_epoch()).count();
+    run_tag_ = std::to_string(epoch_sec % 100000) + "-" + std::to_string(getpid());
 
     const auto raw_safe_points =
       this->declare_parameter<std::vector<double>>("safe_points", std::vector<double>{});
@@ -103,13 +123,22 @@ private:
     }
   }
 
+  static double monotonic_now() {
+    return std::chrono::duration<double>(
+      std::chrono::steady_clock::now().time_since_epoch()).count();
+  }
+
   // 激光回调：1) 统计正前方近距命中与车尾后向净空 -> 2) 多光束 + 连续帧防抖 -> 3) 冷却后报警/上报
   void on_scan(sensor_msgs::msg::LaserScan::ConstSharedPtr scan) {
     constexpr float kPi = 3.14159265358979323846f;
+    constexpr float kTwoPi = 2.0f * kPi;
     bool found_front = false;
     int close_rays = 0;
-    float front_min = scan->range_max + 1.0f;
-    const float valid_min = std::max(scan->range_min, min_valid_range_m_);
+    float front_min = std::numeric_limits<float>::infinity();
+    const float valid_min =
+      (std::isfinite(scan->range_min) && scan->range_min > min_valid_range_m_)
+        ? scan->range_min
+        : min_valid_range_m_;
     const bool valid_range_max = std::isfinite(scan->range_max) && scan->range_max > valid_min;
 
     bool found_rear = false;
@@ -118,7 +147,7 @@ private:
     for (size_t i = 0; i < scan->ranges.size(); ++i) {
       // 扣除安装偏置并归一到 [-pi, pi]，0 为车头正前，±pi 为车尾正后
       float angle = scan->angle_min + static_cast<float>(i) * scan->angle_increment - angle_offset_rad_;
-      angle = std::atan2(std::sin(angle), std::cos(angle));
+      angle = std::remainder(angle, kTwoPi);
       const float abs_angle = std::fabs(angle);
       const float r = scan->ranges[i];
 
@@ -161,13 +190,13 @@ private:
     if (hit_count_ < required_hits_) {
       return;
     }
-    const auto now = this->now();
-    if (has_reported_ && (now - last_report_time_).seconds() < cooldown_sec_) {
+    const double now_mono = monotonic_now();
+    if (has_reported_ && (now_mono - last_report_mono_) < cooldown_sec_) {
       return;
     }
 
     ++trigger_count_;
-    last_report_time_ = now;
+    last_report_mono_ = now_mono;
     has_reported_ = true;
     hit_count_ = 0;
     const std::optional<double> rear_clearance =
@@ -189,26 +218,25 @@ private:
     const auto choice = patrol::select_retreat_target(retreat_cfg_, pose, rear_min_dist);
     const double rear_log = rear_min_dist ? *rear_min_dist : -1.0;
 
+    char pose_ctx[96];
     if (pose) {
-      RCLCPP_WARN(
-        this->get_logger(),
-        "OBSTACLE DETECTED #%d! front_min = %.2f m (close_rays=%d, rear_min=%.2f m) -> [mode=retreat] strategy=%s evacuate to (%.2f, %.2f) [dist=%.2f m, pose=(%.2f, %.2f, %.2f)]",
-        trigger_count_, front_min, close_rays, rear_log,
-        patrol::retreat_strategy_name(choice.strategy),
-        choice.target.x, choice.target.y, choice.distance_m,
-        pose->x, pose->y, pose->yaw);
+      std::snprintf(
+        pose_ctx, sizeof(pose_ctx), "dist=%.2f m, pose=(%.2f, %.2f, %.2f)",
+        choice.distance_m, pose->x, pose->y, pose->yaw);
     } else {
-      RCLCPP_WARN(
-        this->get_logger(),
-        "OBSTACLE DETECTED #%d! front_min = %.2f m (close_rays=%d, rear_min=%.2f m) -> [mode=retreat] strategy=%s evacuate to (%.2f, %.2f) [TF unavailable]",
-        trigger_count_, front_min, close_rays, rear_log,
-        patrol::retreat_strategy_name(choice.strategy),
-        choice.target.x, choice.target.y);
+      std::snprintf(pose_ctx, sizeof(pose_ctx), "TF unavailable");
     }
+    RCLCPP_WARN(
+      this->get_logger(),
+      "OBSTACLE DETECTED #%d! front_min = %.2f m (close_rays=%d, rear_min=%.2f m) -> [mode=retreat] strategy=%s evacuate to (%.2f, %.2f) [%s]",
+      trigger_count_, front_min, close_rays, rear_log,
+      patrol::retreat_strategy_name(choice.strategy),
+      choice.target.x, choice.target.y, pose_ctx);
 
     patrol_interfaces::msg::Incident m;
-    m.id = "obstacle-" + std::to_string(trigger_count_);
+    m.id = "obstacle-" + run_tag_ + "-" + std::to_string(trigger_count_);
     m.priority = 50;
+    m.target.header.stamp = this->now();
     m.target.header.frame_id = global_frame_;
     m.target.pose.position.x = choice.target.x;
     m.target.pose.position.y = choice.target.y;
@@ -241,7 +269,8 @@ private:
   int hit_count_{0};
   int trigger_count_{0};
   bool has_reported_{false};
-  rclcpp::Time last_report_time_;
+  double last_report_mono_{0.0};
+  std::string run_tag_;
 };
 
 int main(int argc, char **argv) {

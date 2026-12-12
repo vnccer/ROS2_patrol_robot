@@ -15,7 +15,8 @@ class Simulator(Node):
     def __init__(self):
         super().__init__('lightweight_sim')
         self.x, self.y, self.yaw = 1., 1., 0.
-        self.v = self.w = self.command_time = 0.
+        self.v = self.w = 0.
+        self.command_time = -math.inf
         self.drop_odom = self.drop_scan = self.blocked = False
         self.last = time.monotonic()
         self.tf = TransformBroadcaster(self)

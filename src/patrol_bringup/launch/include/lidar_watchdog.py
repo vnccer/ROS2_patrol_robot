@@ -9,13 +9,16 @@ from pathlib import Path
 
 
 def find_target_pids(target_name: str) -> list[int]:
-    """扫描 /proc 精准匹配进程可执行文件名（跳过自身、父进程与僵尸进程）。"""
+    """扫描 /proc 精准匹配当前用户的目标进程可执行文件名（跳过自身、父进程与僵尸进程）。"""
+    uid = os.getuid()
     exclude = {os.getpid(), os.getppid()}
     pids = []
     for entry in Path('/proc').iterdir():
         if not entry.name.isdigit() or int(entry.name) in exclude:
             continue
         try:
+            if entry.stat().st_uid != uid:
+                continue
             stat = (entry / 'stat').read_text(encoding='utf-8', errors='ignore')
             rp = stat.rfind(')')
             if rp != -1 and stat[rp + 2:rp + 3] == 'Z':
@@ -34,7 +37,7 @@ def kill_pids(pids: list[int], sig: int) -> list[int]:
         try:
             os.kill(pid, sig)
             sent.append(pid)
-        except ProcessLookupError:
+        except (ProcessLookupError, PermissionError):
             pass
     return sent
 
@@ -51,8 +54,10 @@ def main():
 
     import rclpy
     from rclpy.clock import Clock, ClockType
+    from rclpy.executors import ExternalShutdownException
     from rclpy.node import Node
     from rclpy.qos import qos_profile_sensor_data
+    from rclpy.signals import SignalHandlerOptions
     from sensor_msgs.msg import LaserScan
 
     class LidarWatchdogNode(Node):
@@ -73,7 +78,12 @@ def main():
             )
 
         def _on_scan(self, msg: LaserScan):
-            if not any(math.isfinite(r) and r >= msg.range_min for r in msg.ranges):
+            has_max = math.isfinite(msg.range_max) and msg.range_max > msg.range_min
+            if not any(
+                (math.isfinite(r) and r >= msg.range_min and (not has_max or r <= msg.range_max))
+                or (math.isinf(r) and r > 0.0)
+                for r in msg.ranges
+            ):
                 return
             self.last_scan_at = time.monotonic()
             self.pending_kill.clear()
@@ -83,6 +93,15 @@ def main():
 
         def _on_tick(self):
             now = time.monotonic()
+            age = now - (self.last_scan_at if self.last_scan_at is not None else self.started_at)
+            ready_to_restart = (
+                now - self.started_at >= args.startup_grace
+                and (self.last_restart_at is None or now - self.last_restart_at >= args.cooldown)
+                and age >= args.timeout
+            )
+            if not self.pending_kill and not ready_to_restart:
+                return
+
             pids = find_target_pids(args.target)
             live = set(pids)
 
@@ -94,12 +113,7 @@ def main():
                     if kill_pids([pid], signal.SIGKILL):
                         self.get_logger().warn(f'{args.target} pid={pid} escalated to SIGKILL')
 
-            if now - self.started_at < args.startup_grace:
-                return
-            if self.last_restart_at is not None and now - self.last_restart_at < args.cooldown:
-                return
-            age = now - (self.last_scan_at if self.last_scan_at is not None else self.started_at)
-            if age < args.timeout or not pids:
+            if not ready_to_restart or not pids:
                 return
 
             sent = kill_pids(pids, signal.SIGTERM)
@@ -113,17 +127,31 @@ def main():
                     f'/scan stale {age:.1f}s -> SIGTERM {args.target} pids={sent} (#{self.restarts})'
                 )
 
-    rclpy.init()
-    node = LidarWatchdogNode()
-    signal.signal(signal.SIGTERM, lambda *_: rclpy.ok() and rclpy.shutdown())
+    stopping = False
+
+    def request_stop(signum, frame):
+        nonlocal stopping
+        stopping = True
+
+    previous = {
+        sig: signal.signal(sig, request_stop)
+        for sig in (signal.SIGINT, signal.SIGTERM)
+    }
+    node = None
     try:
-        rclpy.spin(node)
-    except KeyboardInterrupt:
+        rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+        node = LidarWatchdogNode()
+        while not stopping and rclpy.ok():
+            rclpy.spin_once(node, timeout_sec=0.1)
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
-        node.destroy_node()
+        if node is not None:
+            node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
 
 
 if __name__ == '__main__':

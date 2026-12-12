@@ -148,7 +148,7 @@ Visualization Manager:
       Pose Style: None
     - Class: rviz_default_plugins/Path
       Name: Local Plan
-      Enabled: true
+      Enabled: false
       Topic:
         Depth: 5
         Durability Policy: Volatile

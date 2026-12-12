@@ -8,6 +8,7 @@
 #include <memory>
 #include <unistd.h>
 
+#include "lifecycle_msgs/msg/state.hpp"
 #include "lifecycle_msgs/srv/get_state.hpp"
 #include "nav2_msgs/action/navigate_to_pose.hpp"
 #include "nav_msgs/msg/odometry.hpp"
@@ -203,6 +204,14 @@ public:
       "patrol/recover",
       [this](std_srvs::srv::Trigger::Request::SharedPtr,
              std_srvs::srv::Trigger::Response::SharedPtr res) {
+        if (mission_->fault.empty()) {
+          res->success = false;
+          res->message = "Not in fault state.";
+          return;
+        }
+        if (!log_) {
+          log_.clear();
+        }
         res->success = mission_->recover(healthy() && nav_ready());
         res->message =
           res->success
@@ -268,7 +277,8 @@ private:
     double norm = q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w;
     if (m->target.header.frame_id != frame_ || !std::isfinite(norm) ||
         std::abs(norm - 1) > 0.05) {
-      mission_->record("rejected", "坐标系必须为map, 姿态四元数必须经过归一化", 0, m->id);
+      mission_->record(
+        "rejected", "target frame must be " + frame_ + " with normalized quaternion", 0, m->id);
       return;
     }
     patrol::Task t;
@@ -284,10 +294,14 @@ private:
     mission_->submit(t, wall_now());
   }
 
-  void publish_permit() {
+  void publish_permit(bool ready) {
     std_msgs::msg::Bool m;
-    m.data = mission_->permit() && healthy() && nav_ready();
+    m.data = mission_->permit() && ready;
     permit_->publish(m);
+  }
+
+  void publish_permit() {
+    publish_permit(healthy() && nav_ready());
   }
 
   void cancel() {
@@ -302,6 +316,7 @@ private:
   }
 
   void start(const patrol::Effect &e) {
+    handle_.reset();
     Nav::Goal goal;
     goal.pose.header.frame_id = frame_;
     goal.pose.header.stamp = now();
@@ -411,17 +426,21 @@ private:
         [this](rclcpp::Client<lifecycle_msgs::srv::GetState>::SharedFuture f) {
           life_pending_ = false;
           life_reply_ = wall_now();
-          life_active_ = f.get()->current_state.id == 3;
+          life_active_ =
+            f.get()->current_state.id == lifecycle_msgs::msg::State::PRIMARY_STATE_ACTIVE;
         });
       life_request_id_ = request.request_id;
     }
-    if (seen_odom_ && !healthy()) {
+    const bool is_healthy = healthy();
+    const bool is_nav_ready = nav_ready();
+    const bool ready = is_healthy && is_nav_ready;
+    if (seen_odom_ && !is_healthy) {
       mission_->trip("odometry timeout", t);
     }
-    if (mission_->flying && !nav_ready()) {
+    if (mission_->flying && !is_nav_ready) {
       mission_->trip("Nav2 lifecycle or server lost", t);
     }
-    mission_->tick(t, healthy() && nav_ready());
+    mission_->tick(t, ready);
 
     for (const auto &e : mission_->drain()) {
       if (e.kind == patrol::Effect::Start) {
@@ -429,15 +448,16 @@ private:
       } else if (e.kind == patrol::Effect::Cancel) {
         cancel();
       } else {
+        const auto ros_now = now();
         patrol_interfaces::msg::TaskRecord m;
-        m.stamp = now();
+        m.stamp = ros_now;
         m.monotonic_sec = t;
         m.kind = e.name;
         m.task_id = e.task.id;
         m.detail = e.detail;
         m.value = e.value;
         record_->publish(m);
-        log_ << std::setprecision(15) << now().seconds() << ',' << t << ',' << csv(e.name)
+        log_ << std::setprecision(15) << ros_now.seconds() << ',' << t << ',' << csv(e.name)
              << ',' << csv(e.task.id) << ',' << csv(e.detail) << ',' << e.value << '\n';
         log_.flush();
         // 巡逻派发保留在主终端，到达和完成的详细记录可通过 DEBUG、话题或 CSV 查看。
@@ -455,7 +475,8 @@ private:
       mission_->trip("audit log write failed", t);
     }
 
-    publish_permit();
+    const bool permitted = mission_->permit() && ready;
+    publish_permit(ready);
 
     patrol_interfaces::msg::MissionStatus s;
     s.stamp = now();
@@ -471,7 +492,7 @@ private:
     s.tasks_failed = mission_->tasks_failed;
     s.paused = mission_->paused;
     s.fault = mission_->fault;
-    s.motion_permitted = mission_->permit() && healthy() && nav_ready();
+    s.motion_permitted = permitted;
     status_->publish(s);
   }
 
@@ -497,10 +518,10 @@ private:
   bool seen_odom_{false};
   bool life_active_{false};
   bool life_pending_{false};
-  double last_odom_{0};
+  double last_odom_{-1e9};
   double odom_timeout_{1};
-  double life_poll_{0};
-  double life_reply_{0};
+  double life_poll_{-1e9};
+  double life_reply_{-1e9};
   // 保存“上次打印反馈的时间”
   double last_feedback_log_{-1.0};
   patrol::FeedbackPath feedback_path_;

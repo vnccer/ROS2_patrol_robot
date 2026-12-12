@@ -71,27 +71,37 @@ public:
       return std::isfinite(value) ? std::optional<double>(value) : std::nullopt;
     }
 
-    double nearest = std::numeric_limits<double>::infinity();
-    double result = 0.0;
+    double best_conn_sq = std::numeric_limits<double>::infinity();
+    size_t best_idx = 0;
+    double best_t = 0.0;
     for (size_t i = 0; i + 1 < points_.size(); ++i) {
       const auto &a = points_[i];
       const auto &b = points_[i + 1];
-      const double length = distance(a, b);
-      const double ux = length > 0 ? (b.x - a.x) / length : 0.0;
-      const double uy = length > 0 ? (b.y - a.y) / length : 0.0;
-      const double along = std::clamp((pose.x - a.x) * ux + (pose.y - a.y) * uy, 0.0, length);
-      const FeedbackPoint projection{a.x + along * ux, a.y + along * uy};
-      const double connector = distance(pose, projection);
-      const double value = connector + (length - along) + suffix_[i + 1];
-      if (!std::isfinite(connector) || !std::isfinite(value)) {
+      const double dx = b.x - a.x;
+      const double dy = b.y - a.y;
+      const double seg_len_sq = dx * dx + dy * dy;
+      if (!std::isfinite(seg_len_sq)) {
         return std::nullopt;
       }
-      if (connector < nearest) {
-        nearest = connector;
-        result = value;
+      double t = 0.0;
+      if (seg_len_sq > 0.0) {
+        t = std::clamp(((pose.x - a.x) * dx + (pose.y - a.y) * dy) / seg_len_sq, 0.0, 1.0);
+      }
+      const double cdx = pose.x - (a.x + t * dx);
+      const double cdy = pose.y - (a.y + t * dy);
+      const double conn_sq = cdx * cdx + cdy * cdy;
+      if (!std::isfinite(conn_sq)) {
+        return std::nullopt;
+      }
+      if (conn_sq < best_conn_sq) {
+        best_conn_sq = conn_sq;
+        best_idx = i;
+        best_t = t;
       }
     }
-    return result;
+    const double seg_len = distance(points_[best_idx], points_[best_idx + 1]);
+    const double result = std::sqrt(best_conn_sq) + (1.0 - best_t) * seg_len + suffix_[best_idx + 1];
+    return std::isfinite(result) ? std::optional<double>(result) : std::nullopt;
   }
 
 private:

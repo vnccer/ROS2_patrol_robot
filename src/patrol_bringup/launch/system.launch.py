@@ -73,12 +73,11 @@ def setup(context):
     ]
     for pkg, name in components:
         remaps = []
-        if name == 'controller_server':
+        if name in ('controller_server', 'behavior_server'):
+            # 控制器与恢复行为统一经 velocity_smoother 输出到 nav_cmd_vel，避免恢复瞬间双发布者抢控。
             remaps = [('cmd_vel', 'raw_cmd_vel')]
         elif name == 'velocity_smoother':
             remaps = [('cmd_vel', 'raw_cmd_vel'), ('cmd_vel_smoothed', 'nav_cmd_vel')]
-        elif name == 'behavior_server':
-            remaps = [('cmd_vel', 'nav_cmd_vel')]
         # 整份参数文件保证 global/local costmap 子节点能拿到各自配置。
         nodes.append(node(pkg, name, parameters=[params_path], remappings=remaps))
         lifecycle.append(name)
