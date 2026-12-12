@@ -29,17 +29,19 @@ usage() {
   一键启动: ros2 launch patrol_bringup real_nav_manual.launch.py
   采点打印: ros2 topic echo /clicked_point --field point
 
-  [场景 3: 自动巡检（先对齐墙面再发车）]
+  [场景 3: 自动巡检（先 RViz2 点 2D Pose Estimate 粗定位再发车）]
   香橙派 1: ros2 launch patrol_bringup real_patrol_base.launch.py
-  全局定位: ros2 service call /reinitialize_global_localization std_srvs/srv/Empty
-            （免手拖 2D Pose Estimate：调完后用 teleop_twist_keyboard 原地慢转 1~2 圈收敛，对齐后关掉键盘再发车）
   香橙派 2: ros2 launch patrol_bringup real_patrol.launch.py
-            （默认丝滑巡检；演示前方异物抢占加 enable_obstacle_reporter:=true）
+            （默认 patrol_mode:=bypass 全点绕障：遇障终端报警，后退 0.30m 重规划绕行完成所有巡检点；
+              安全撤离模式加 patrol_mode:=retreat：按 TF 朝向优先撤回后方安全点 safe_points
+              [默认点 1(-1.09,0.02) / 点 4(2.80,-0.44)] -> 无则按后向激光净空动态退避 0.90m -> 兜底 retreat_x/y）
   验收控制: ros2 topic echo /patrol/status
             ros2 service call /patrol/emergency_stop std_srvs/srv/Trigger
             ros2 service call /patrol/recover std_srvs/srv/Trigger
 
-  [单层排查]
+  [单层排查与运维兜底]
+  全局定位: ros2 service call /reinitialize_global_localization std_srvs/srv/Empty {}
+            （无 RViz2 或定位跑飞时兜底：调完用 teleop_twist_keyboard 原地慢转 1~2 圈收敛，对齐后关掉键盘）
   纯硬件:   ros2 launch patrol_bringup real_hardware.launch.py
   纯 Nav2:  ros2 launch patrol_bringup real_nav2.launch.py
 EOF

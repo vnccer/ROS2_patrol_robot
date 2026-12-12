@@ -52,6 +52,7 @@ bt_navigator:
     robot_base_frame: base_link
     odom_topic: /odom_reliable
     # 香橙派 ARM64 降为 10Hz BT tick 并放宽 server 超时，消除 tick rate exceeded 与假超时
+    # default_nav_to_pose_bt_xml 由 real_nav2.launch.py 注入 config/bt_real_bypass.xml（遇障先退 0.30m 再重规划绕行）
     bt_loop_duration: 100
     default_server_timeout: 1000
     wait_for_service_timeout: 2000
@@ -153,7 +154,8 @@ controller_server:
       min_approach_linear_velocity: 0.13
       approach_velocity_scaling_dist: 0.25
       use_collision_detection: true
-      max_allowed_time_to_collision_up_to_carrot: 0.60
+      # 适度提前碰撞刹车（0.75s 对应 0.25~0.33m 停稳），避免贴脸撞障并给前向报警与 0.30m 后退留出余量
+      max_allowed_time_to_collision_up_to_carrot: 0.75
       use_regulated_linear_velocity_scaling: true
       use_cost_regulated_linear_velocity_scaling: true
       regulated_linear_scaling_min_radius: 0.35

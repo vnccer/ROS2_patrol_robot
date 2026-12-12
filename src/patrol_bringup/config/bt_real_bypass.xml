@@ -1,0 +1,31 @@
+<!--
+  FishBot 真机绕障行为树（由 real_nav2.launch.py 注入 bt_navigator.default_nav_to_pose_bt_xml）：
+  1) 正常行驶时以 1 Hz 滚动重规划全局路径；
+  2) 遇障中止（碰撞检测触发或规划受阻）时，不先清代价地图也不原地旋转，
+     优先以 0.16 m/s 后退 0.30 m（保留真实障碍物占据），随即重规划绕行路线；
+  3) 若仍受阻（例如转弯雷达残影或短暂堵死），再依次等待与清理代价地图兜底。
+-->
+<root main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <RecoveryNode number_of_retries="6" name="NavigateRecovery">
+      <PipelineSequence name="NavigateWithReplanning">
+        <RateController hz="1.0">
+          <ComputePathToPose goal="{goal}" path="{path}" planner_id="GridBased"/>
+        </RateController>
+        <FollowPath path="{path}" controller_id="FollowPath"/>
+      </PipelineSequence>
+      <ReactiveFallback name="RecoveryFallback">
+        <GoalUpdated/>
+        <RoundRobin name="RecoveryActions">
+          <BackUp backup_dist="0.30" backup_speed="0.16" time_allowance="5.0"/>
+          <Wait wait_duration="1.5"/>
+          <Sequence name="ClearingActions">
+            <ClearEntireCostmap name="ClearLocalCostmap-Subtree" service_name="local_costmap/clear_entirely_local_costmap"/>
+            <ClearEntireCostmap name="ClearGlobalCostmap-Subtree" service_name="global_costmap/clear_entirely_global_costmap"/>
+          </Sequence>
+          <BackUp backup_dist="0.30" backup_speed="0.16" time_allowance="5.0"/>
+        </RoundRobin>
+      </ReactiveFallback>
+    </RecoveryNode>
+  </BehaviorTree>
+</root>

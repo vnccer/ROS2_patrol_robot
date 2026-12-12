@@ -14,6 +14,7 @@ from launch_ros.actions import Node
 def setup(context):
     map_path = LaunchConfiguration('map').perform(context)
     params_path = LaunchConfiguration('nav_params').perform(context)
+    bt_xml = LaunchConfiguration('bt_xml').perform(context)
     use_guard = LaunchConfiguration('use_guard').perform(context).lower() == 'true'
     nav_log_level = LaunchConfiguration('nav_log_level').perform(context)
     cmd_out = 'nav_cmd_vel' if use_guard else 'cmd_vel'
@@ -30,18 +31,18 @@ def setup(context):
         )
 
     components = [
-        ('nav2_amcl', 'amcl', None),
-        ('nav2_controller', 'controller_server', [('cmd_vel', 'raw_cmd_vel')]),
-        ('nav2_smoother', 'smoother_server', None),
-        ('nav2_planner', 'planner_server', None),
-        ('nav2_behaviors', 'behavior_server', [('cmd_vel', cmd_out)]),
-        ('nav2_bt_navigator', 'bt_navigator', None),
-        ('nav2_velocity_smoother', 'velocity_smoother', [('cmd_vel', 'raw_cmd_vel'), ('cmd_vel_smoothed', cmd_out)]),
+        ('nav2_amcl', 'amcl', None, None),
+        ('nav2_controller', 'controller_server', None, [('cmd_vel', 'raw_cmd_vel')]),
+        ('nav2_smoother', 'smoother_server', None, None),
+        ('nav2_planner', 'planner_server', None, None),
+        ('nav2_behaviors', 'behavior_server', None, [('cmd_vel', cmd_out)]),
+        ('nav2_bt_navigator', 'bt_navigator', [params_path, {'default_nav_to_pose_bt_xml': bt_xml}], None),
+        ('nav2_velocity_smoother', 'velocity_smoother', None, [('cmd_vel', 'raw_cmd_vel'), ('cmd_vel_smoothed', cmd_out)]),
     ]
 
     nodes = [
         nav_node('nav2_map_server', 'map_server', parameters=[{'yaml_filename': map_path, 'use_sim_time': False}]),
-        *(nav_node(pkg, exe, remappings=remaps) for pkg, exe, remaps in components),
+        *(nav_node(pkg, exe, parameters=params, remappings=remaps) for pkg, exe, params, remaps in components),
         Node(
             package='nav2_lifecycle_manager',
             executable='lifecycle_manager',
@@ -52,7 +53,7 @@ def setup(context):
                 'use_sim_time': False,
                 'autostart': True,
                 'bond_timeout': 10.0,
-                'node_names': ['map_server', *(exe for _, exe, _ in components)],
+                'node_names': ['map_server', *(exe for _, exe, _, _ in components)],
             }],
         ),
     ]
@@ -64,6 +65,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('map', default_value=str(root / 'maps/corridor.yaml')),
         DeclareLaunchArgument('nav_params', default_value=str(root / 'config/nav2_real.yaml')),
+        DeclareLaunchArgument('bt_xml', default_value=str(root / 'config/bt_real_bypass.xml')),
         DeclareLaunchArgument('use_guard', default_value='true', choices=['true', 'false']),
         DeclareLaunchArgument('nav_log_level', default_value='warn', choices=['debug', 'info', 'warn', 'error', 'fatal']),
         OpaqueFunction(function=setup),

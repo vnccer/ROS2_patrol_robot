@@ -41,11 +41,14 @@ ament_target_dependencies(
 )
 
 add_executable(obstacle_reporter_node src/obstacle_reporter_node.cpp)
+target_include_directories(obstacle_reporter_node PRIVATE include)
 ament_target_dependencies(
   obstacle_reporter_node
   rclcpp
   patrol_interfaces
   sensor_msgs
+  geometry_msgs
+  tf2_ros
 )
 
 add_executable(odom_tf_broadcaster src/odom_tf_broadcaster.cpp)
@@ -71,6 +74,9 @@ if(BUILD_TESTING)
   add_executable(test_feedback_path test/test_feedback_path.cpp)
   target_include_directories(test_feedback_path PRIVATE include)
   add_test(NAME feedback_path COMMAND test_feedback_path)
+  add_executable(test_retreat_selector test/test_retreat_selector.cpp)
+  target_include_directories(test_retreat_selector PRIVATE include)
+  add_test(NAME retreat_selector COMMAND test_retreat_selector)
 endif()
 
 ament_package()
