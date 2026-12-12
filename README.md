@@ -5,7 +5,7 @@
 ## 1. 系统架构与核心能力
 
 ```text
-/scan ──▶ obstacle_reporter_node (C++17: 雷达前向异物检测 / 防抖冷却 / 自动发警)
+/scan ──▶ obstacle_reporter_node (C++17: 雷达前向异物检测 / 防抖冷却 / 绕障或动态撤离)
                     │ /patrol/incidents
                     ▼
 ROS2 Topic / Service (/patrol/incidents, /patrol/set_paused, /patrol/cancel_pending ...)
@@ -150,5 +150,5 @@ python3 tools/ros_acceptance.py
 
 - [学习与项目落地路线](docs/学习与落地路线.md)（进度看板与推进规划）
 - [真机部署记录](docs/真机部署记录.md)（FishBot + 香橙派 OPI3B 硬件基线、适配清单、联调步骤与踩坑记录）
-- [面试与架构速查](docs/面试与架构速查.md)（三层架构、真机替换边界、高频问答与口述稿）
+- [面试与架构速查](docs/面试与架构速查.md)（五层解耦架构、接口速记、真机排错问答与 60 秒口述稿）
 - [ROS2 环境配置（Humble）](docs/ROS2环境配置humble.md)
