@@ -51,17 +51,8 @@ ament_target_dependencies(
   tf2_ros
 )
 
-add_executable(odom_tf_broadcaster src/odom_tf_broadcaster.cpp)
-ament_target_dependencies(
-  odom_tf_broadcaster
-  rclcpp
-  nav_msgs
-  geometry_msgs
-  tf2_ros
-)
-
 # 将程序安装到 ROS2 可以通过 ros2 run 找到的位置。
-install(TARGETS mission_manager obstacle_reporter_node odom_tf_broadcaster
+install(TARGETS mission_manager obstacle_reporter_node
   DESTINATION lib/${PROJECT_NAME}
 )
 install(DIRECTORY include/ DESTINATION include)

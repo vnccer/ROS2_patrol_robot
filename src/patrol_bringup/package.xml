@@ -1,15 +1,33 @@
 <?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
-  <name>patrol_bringup</name><version>1.0.0</version>
-  <description>Indoor patrol simulation, Nav2 and mission system launch.</description>
-  <maintainer email="maintainer@example.com">Patrol project</maintainer><license>Apache-2.0</license>
+  <name>patrol_bringup</name>
+  <version>1.0.0</version>
+  <description>Simulation and real-robot launch files, Nav2/SLAM parameters, URDF, maps and RViz configs.</description>
+  <maintainer email="keepp955@gmail.com">vnccer</maintainer>
+  <license>Apache-2.0</license>
+
   <buildtool_depend>ament_cmake</buildtool_depend>
-  <exec_depend>patrol_manager</exec_depend><exec_depend>patrol_sim</exec_depend>
-  <exec_depend>launch</exec_depend><exec_depend>launch_ros</exec_depend>
+
+  <!-- Shared core packages -->
+  <exec_depend>patrol_manager</exec_depend>
+  <exec_depend>patrol_safety</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
   <exec_depend>ament_index_python</exec_depend>
-  <exec_depend>nav2_bringup</exec_depend><exec_depend>nav2_lifecycle_manager</exec_depend>
-  <exec_depend>navigation2</exec_depend><exec_depend>slam_toolbox</exec_depend>
+  <exec_depend>nav2_bringup</exec_depend>
+  <exec_depend>nav2_lifecycle_manager</exec_depend>
+  <exec_depend>navigation2</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>
-  <exec_depend>tf2_ros</exec_depend><exec_depend>rviz2</exec_depend>
-  <export><build_type>ament_cmake</build_type></export>
+  <exec_depend>tf2_ros</exec_depend>
+
+  <!-- Real-robot adapter & mapping (patrol_sim / rviz2 can be ignored on headless SBC builds) -->
+  <exec_depend>patrol_hardware</exec_depend>
+  <exec_depend>slam_toolbox</exec_depend>
+  <exec_depend>patrol_sim</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
 </package>

@@ -8,11 +8,13 @@ from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import Bool
-from patrol_sim.guard_logic import GuardPolicy
-from patrol_sim.runtime import run_node
+from patrol_safety.guard_logic import GuardPolicy
+from patrol_safety.runtime import run_node
+
 
 class VelocityGuard(Node):
     """底盘唯一的速度出口：指令、许可、里程计、激光都新鲜才放行。"""
+
     def __init__(self):
         super().__init__('velocity_guard')
         self.policy = GuardPolicy(
@@ -21,7 +23,9 @@ class VelocityGuard(Node):
             self.declare_parameter('watchdog_sec', .5).value)
         self.pub = self.create_publisher(Twist, 'cmd_vel', 10)
         self.create_subscription(Twist, 'nav_cmd_vel', self.velocity, 10)
-        self.create_subscription(Bool, 'patrol/motion_permit', lambda m: self.policy.permit(m.data, time.monotonic()), 10)
+        self.create_subscription(
+            Bool, 'patrol/motion_permit',
+            lambda m: self.policy.permit(m.data, time.monotonic()), 10)
         self.create_subscription(Odometry, 'odom', self.odom, qos_profile_sensor_data)
         self.create_subscription(LaserScan, 'scan', self.scan, qos_profile_sensor_data)
         self.clock = Clock(clock_type=ClockType.STEADY_TIME)
@@ -32,7 +36,7 @@ class VelocityGuard(Node):
 
     def odom(self, m):
         p, q = m.pose.pose.position, m.pose.pose.orientation
-        norm = q.x*q.x+q.y*q.y+q.z*q.z+q.w*q.w
+        norm = q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w
         if math.isfinite(p.x) and math.isfinite(p.y) and math.isfinite(norm) and .5 < norm < 1.5:
             self.policy.odom_at = time.monotonic()
 
@@ -49,6 +53,7 @@ class VelocityGuard(Node):
         msg = Twist()
         msg.linear.x, msg.angular.z = self.policy.output(time.monotonic())
         self.pub.publish(msg)
+
 
 def main():
     run_node(VelocityGuard, stop_motion)

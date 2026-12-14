@@ -1,0 +1,3 @@
+#!/usr/bin/env python3
+from patrol_safety.guard import main
+main()

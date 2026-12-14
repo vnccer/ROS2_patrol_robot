@@ -1,1 +1,1 @@
-"""Lightweight 2D simulator and velocity watchdog."""
+"""Lightweight 2D differential-drive simulator and RViz scene visualizer."""

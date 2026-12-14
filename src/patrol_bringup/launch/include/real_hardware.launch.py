@@ -1,10 +1,9 @@
 """FishBot 真机硬件底座一键启动（Agent 端口自检 + URDF/静态TF + 动态odom TF + 无线雷达TCP桥接 + YDLIDAR + 断流看门狗）。"""
 import os
-import sys
 from pathlib import Path
 from ament_index_python.packages import get_package_share_directory as share
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, TimerAction
+from launch.actions import DeclareLaunchArgument, OpaqueFunction, TimerAction
 from launch.logging import get_logger
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -33,8 +32,8 @@ def setup(context):
     serial_port = LaunchConfiguration('serial_port').perform(context)
     lidar_delay = float(LaunchConfiguration('lidar_start_delay').perform(context))
     enable_watchdog = LaunchConfiguration('enable_lidar_watchdog').perform(context).lower() == 'true'
-    watchdog_timeout = LaunchConfiguration('lidar_watchdog_timeout_sec').perform(context)
-    watchdog_cooldown = LaunchConfiguration('lidar_watchdog_cooldown_sec').perform(context)
+    watchdog_timeout = float(LaunchConfiguration('lidar_watchdog_timeout_sec').perform(context))
+    watchdog_cooldown = float(LaunchConfiguration('lidar_watchdog_cooldown_sec').perform(context))
     check_agent = LaunchConfiguration('check_agent').perform(context).lower() == 'true'
     agent_udp_port = int(LaunchConfiguration('agent_udp_port').perform(context))
 
@@ -58,12 +57,12 @@ def setup(context):
             executable='robot_state_publisher',
             output='screen',
             parameters=[{
-                'robot_description': (root / 'urdf/fishbot.urdf').read_text(encoding='utf-8'),
+                'robot_description': (root / 'urdf/real/fishbot.urdf').read_text(encoding='utf-8'),
                 'use_sim_time': False,
             }],
         ),
         Node(
-            package='patrol_manager',
+            package='patrol_hardware',
             executable='odom_tf_broadcaster',
             output='screen',
         ),
@@ -81,7 +80,7 @@ def setup(context):
                     package='ydlidar',
                     executable='ydlidar_node',
                     output='screen',
-                    parameters=[str(root / 'config/ydlidar_real.yaml'), {'port': serial_port}],
+                    parameters=[str(root / 'config/real/ydlidar.yaml'), {'port': serial_port}],
                     respawn=True,
                     respawn_delay=2.0,
                 )
@@ -90,17 +89,18 @@ def setup(context):
     ]
 
     if enable_watchdog:
-        watchdog_script = str(Path(__file__).resolve().parent / 'lidar_watchdog.py')
         actions.append(
-            ExecuteProcess(
-                cmd=[
-                    sys.executable, '-u', watchdog_script,
-                    '--startup-grace', f'{max(15.0, lidar_delay + 12.0):.1f}',
-                    '--timeout', watchdog_timeout,
-                    '--cooldown', watchdog_cooldown,
-                ],
+            Node(
+                package='patrol_hardware',
+                executable='lidar_watchdog',
                 name='lidar_watchdog',
                 output='screen',
+                parameters=[{
+                    'use_sim_time': False,
+                    'startup_grace_sec': max(15.0, lidar_delay + 12.0),
+                    'timeout_sec': watchdog_timeout,
+                    'cooldown_sec': watchdog_cooldown,
+                }],
             )
         )
 

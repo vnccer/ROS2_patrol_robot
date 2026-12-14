@@ -63,7 +63,7 @@ def setup(context):
     nodes = [
         LogInfo(msg=mode_banner),
         Node(
-            package='patrol_sim',
+            package='patrol_safety',
             executable='velocity_guard',
             output='screen',
             parameters=[{
@@ -129,7 +129,7 @@ def setup(context):
 def generate_launch_description():
     root = Path(share('patrol_bringup'))
     return LaunchDescription([
-        DeclareLaunchArgument('mission', default_value=str(root / 'config/mission_real.yaml')),
+        DeclareLaunchArgument('mission', default_value=str(root / 'config/real/mission.yaml')),
         DeclareLaunchArgument('mission_log_level', default_value='info', choices=['debug', 'info', 'warn', 'error', 'fatal']),
         DeclareLaunchArgument('patrol_mode', default_value='bypass', choices=['bypass', 'retreat']),
         DeclareLaunchArgument('enable_obstacle_reporter', default_value='true', choices=['true', 'false']),

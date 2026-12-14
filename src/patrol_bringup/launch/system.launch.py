@@ -48,7 +48,7 @@ def setup(context):
             'robot_state_publisher',
             'robot_state_publisher',
             parameters=[{
-                'robot_description': (root / 'urdf/patrol.urdf').read_text(encoding='utf-8'),
+                'robot_description': (root / 'urdf/sim/patrol.urdf').read_text(encoding='utf-8'),
                 'use_sim_time': False,
             }],
         ),
@@ -56,7 +56,7 @@ def setup(context):
             'nav2_map_server',
             'map_server',
             parameters=[{
-                'yaml_filename': str(root / 'maps/indoor.yaml'),
+                'yaml_filename': str(root / 'maps/sim/indoor.yaml'),
                 'use_sim_time': False,
             }],
         ),
@@ -90,7 +90,7 @@ def setup(context):
             parameters=[{'use_sim_time': False, 'autostart': True, 'node_names': lifecycle}],
         ),
         node('patrol_manager', 'mission_manager', parameters=[mission_path, {'use_sim_time': False}]),
-        node('patrol_sim', 'velocity_guard', parameters=[{'use_sim_time': False}]),
+        node('patrol_safety', 'velocity_guard', parameters=[{'use_sim_time': False}]),
     ]
     if LaunchConfiguration('rviz').perform(context).lower() == 'true':
         nodes.append(
@@ -107,7 +107,7 @@ def setup(context):
             node(
                 'rviz2',
                 'rviz2',
-                arguments=['-d', str(root / 'rviz/patrol.rviz')],
+                arguments=['-d', str(root / 'rviz/sim/patrol.rviz')],
                 parameters=[{'use_sim_time': False}],
             )
         )
@@ -130,7 +130,7 @@ def generate_launch_description():
             choices=['debug', 'info', 'warn', 'error', 'fatal'],
             description='Nav2 logs; warn includes timing and recovery warnings',
         ),
-        DeclareLaunchArgument('mission', default_value=str(root / 'config/mission.yaml')),
-        DeclareLaunchArgument('nav_params', default_value=str(root / 'config/nav2.yaml')),
+        DeclareLaunchArgument('mission', default_value=str(root / 'config/sim/mission.yaml')),
+        DeclareLaunchArgument('nav_params', default_value=str(root / 'config/sim/nav2.yaml')),
         OpaqueFunction(function=setup),
     ])

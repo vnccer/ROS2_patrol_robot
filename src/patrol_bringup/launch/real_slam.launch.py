@@ -33,7 +33,7 @@ def setup(context):
 def generate_launch_description():
     root = Path(share('patrol_bringup'))
     return LaunchDescription([
-        DeclareLaunchArgument('slam_params_file', default_value=str(root / 'config/slam_real.yaml')),
+        DeclareLaunchArgument('slam_params_file', default_value=str(root / 'config/real/slam.yaml')),
         DeclareLaunchArgument('slam_start_delay', default_value='4.0'),
         OpaqueFunction(function=setup),
     ])

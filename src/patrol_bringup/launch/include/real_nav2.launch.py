@@ -31,7 +31,7 @@ def setup(context):
         )
 
     # 控制器与恢复行为统一汇入 raw_cmd_vel 经 velocity_smoother 单出口平滑，消除 BackUp 启动首秒双发布者打架；
-    # 真机 bt_real_bypass.xml 未调用 SmoothPath，省去 smoother_server 常驻进程以节省香橙派内存。
+    # 真机 config/real/bt_bypass.xml 未调用 SmoothPath，省去 smoother_server 常驻进程以节省香橙派内存。
     components = [
         ('nav2_amcl', 'amcl', None, None),
         ('nav2_controller', 'controller_server', None, [('cmd_vel', 'raw_cmd_vel')]),
@@ -64,9 +64,9 @@ def setup(context):
 def generate_launch_description():
     root = Path(share('patrol_bringup'))
     return LaunchDescription([
-        DeclareLaunchArgument('map', default_value=str(root / 'maps/corridor.yaml')),
-        DeclareLaunchArgument('nav_params', default_value=str(root / 'config/nav2_real.yaml')),
-        DeclareLaunchArgument('bt_xml', default_value=str(root / 'config/bt_real_bypass.xml')),
+        DeclareLaunchArgument('map', default_value=str(root / 'maps/real/corridor.yaml')),
+        DeclareLaunchArgument('nav_params', default_value=str(root / 'config/real/nav2.yaml')),
+        DeclareLaunchArgument('bt_xml', default_value=str(root / 'config/real/bt_bypass.xml')),
         DeclareLaunchArgument('use_guard', default_value='true', choices=['true', 'false']),
         DeclareLaunchArgument('nav_log_level', default_value='warn', choices=['debug', 'info', 'warn', 'error', 'fatal']),
         OpaqueFunction(function=setup),

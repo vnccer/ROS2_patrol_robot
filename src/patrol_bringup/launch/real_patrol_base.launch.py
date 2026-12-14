@@ -14,9 +14,9 @@ from launch.substitutions import LaunchConfiguration
 def generate_launch_description():
     root = Path(share('patrol_bringup'))
     return LaunchDescription([
-        DeclareLaunchArgument('map', default_value=str(root / 'maps/corridor.yaml')),
-        DeclareLaunchArgument('nav_params', default_value=str(root / 'config/nav2_real.yaml')),
-        DeclareLaunchArgument('bt_xml', default_value=str(root / 'config/bt_real_bypass.xml')),
+        DeclareLaunchArgument('map', default_value=str(root / 'maps/real/corridor.yaml')),
+        DeclareLaunchArgument('nav_params', default_value=str(root / 'config/real/nav2.yaml')),
+        DeclareLaunchArgument('bt_xml', default_value=str(root / 'config/real/bt_bypass.xml')),
         DeclareLaunchArgument('nav_log_level', default_value='warn', choices=['debug', 'info', 'warn', 'error', 'fatal']),
         DeclareLaunchArgument('nav_start_delay', default_value='4.0'),
         IncludeLaunchDescription(

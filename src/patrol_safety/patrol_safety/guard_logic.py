@@ -1,6 +1,7 @@
 """Dependency-free velocity watchdog policy."""
 import math
 
+
 class GuardPolicy:
     def __init__(self, max_linear=.26, max_angular=1., timeout=.5):
         if not all(math.isfinite(v) and v > 0 for v in (max_linear, max_angular, timeout)):
@@ -22,8 +23,11 @@ class GuardPolicy:
         self.command, self.command_at = (v, w), now
 
     def output(self, now):
-        if not self.permitted or any(now-t > self.timeout for t in
+        if not self.permitted or any(now - t > self.timeout for t in
                 (self.command_at, self.permit_at, self.odom_at, self.scan_at)):
             return 0., 0.
         v, w = self.command
-        return max(-self.max_linear, min(v, self.max_linear)), max(-self.max_angular, min(w, self.max_angular))
+        return (
+            max(-self.max_linear, min(v, self.max_linear)),
+            max(-self.max_angular, min(w, self.max_angular)),
+        )

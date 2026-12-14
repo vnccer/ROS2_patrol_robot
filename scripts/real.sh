@@ -12,18 +12,18 @@ usage() {
 
 运维辅助
   sync            同步本地仓库到香橙派（VM 端）
-  pull-map [名]   从香橙派拉回地图到 maps/（VM 端，默认 corridor）
+  pull-map [名]   从香橙派拉回地图到 maps/real/（VM 端，默认 corridor）
   fix-agent       重建防 stdin EOF 退出的常驻 microros-agent（香橙派）
   fix-lidar       重启卡死的 ydlidar_node（香橙派）
   records         查看最新巡检审计 records.csv（香橙派）
 
 原生 ROS 2 快捷命令
-  VM 看图:  rviz2 -d ~/ROS2_patrol_robot/src/patrol_bringup/rviz/real_robot.rviz
+  VM 看图:  rviz2 -d ~/ROS2_patrol_robot/src/patrol_bringup/rviz/real/real_robot.rviz
 
   [场景 1: SLAM 建图（无需 2D Pose Estimate）]
   一键启动: ros2 launch patrol_bringup real_slam.launch.py
   键盘遥控: ros2 run teleop_twist_keyboard teleop_twist_keyboard
-  保存地图: ros2 run nav2_map_server map_saver_cli -f ~/ROS2_patrol_robot/src/patrol_bringup/maps/corridor
+  保存地图: ros2 run nav2_map_server map_saver_cli -f ~/ROS2_patrol_robot/src/patrol_bringup/maps/real/corridor
 
   [场景 2: 巡逻点打点 / 手动 2D Goal Pose 测试]
   一键启动: ros2 launch patrol_bringup real_nav_manual.launch.py
@@ -65,9 +65,9 @@ case "$cmd" in
     ;;
   pull-map)
     map_name="${1:-corridor}"
-    mkdir -p "$TASK_ROOT/src/patrol_bringup/maps"
-    exec scp "$PI_HOST:$PI_DIR/src/patrol_bringup/maps/${map_name}.*" \
-      "$TASK_ROOT/src/patrol_bringup/maps/"
+    mkdir -p "$TASK_ROOT/src/patrol_bringup/maps/real"
+    exec scp "$PI_HOST:$PI_DIR/src/patrol_bringup/maps/real/${map_name}.*" \
+      "$TASK_ROOT/src/patrol_bringup/maps/real/"
     ;;
   fix-agent)
     force=false
