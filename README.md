@@ -10,13 +10,26 @@
 
 ## 效果演示
 
-| 轻量仿真（Nav2 + RViz2 巡检与事件抢占） | 真机实跑（FishBot + 香橙派过道巡检与避障） |
-| :---: | :---: |
-| *待补充：RViz2 仿真演示 GIF / 截图* | *待补充：FishBot 真机实跑 GIF / 截图* |
+### 1. 轻量仿真：多点巡逻 · 嵌套高优抢占 · 断点续巡
+> 四角巡逻途中先注入低优报警（`P30`），在途再注入高优报警（`P90`）触发 **0.10 s 取消屏障** 嵌套抢占（`P30` 入队等待）；处置完成后自动出队恢复 `P30`，全部清空后回到断点 `WP4` 续巡。
 
-<!-- 准备好演示素材后，可将上面占位行替换为：
-| ![RViz2 仿真演示](docs/media/sim_demo.gif) | ![FishBot 真机演示](docs/media/real_demo.gif) |
--->
+<p align="center">
+  <img src="docs/media/sim_demo.gif" alt="轻量仿真：多点巡逻与嵌套抢占" width="760" />
+</p>
+
+### 2. 真机 `bypass` 模式：激光告警 → 后退 0.30 m → 重规划绕障
+> FishBot 宿舍过道巡检遇突发纸箱阻塞：`obstacle_reporter_node` 检测到前方 `0.25 m` 障碍仅终端告警、不打断巡检，定制行为树 `bt_bypass.xml` 优先平稳后退 `0.30 m` 并由 Nav2 重新规划绕过障碍（左：实拍，右：同步 RViz2）。
+
+<p align="center">
+  <img src="docs/media/real_bypass.gif" alt="真机 bypass 模式：后退绕障实拍与同步 RViz2" width="760" />
+</p>
+
+### 3. 真机 `retreat` 模式：激光感知 → 0.15 s 抢占 → 动态后向安全撤离
+> 遇障触发 `retreat` 高优抢占（`0.15 s` 取消巡逻），结合 TF 朝向动态选定**车后方**安全点 `(2.80, -0.44)` 掉头撤离，抵达停留确认后自动恢复巡检（左：实拍，右：同步 RViz2）。
+
+<p align="center">
+  <img src="docs/media/real_retreat.gif" alt="真机 retreat 模式：安全撤离实拍与同步 RViz2" width="760" />
+</p>
 
 ## 核心工程亮点
 
@@ -28,30 +41,11 @@
 
 ## 系统架构
 
-```mermaid
-flowchart TD
-    subgraph CORE["上层核心（标准 ROS2 接口解耦，仿真 ⇄ 真机零代码改写）"]
-        direction TB
-        OPS["外部控制 Service：set_paused · cancel_pending · emergency_stop · recover"]
-        EYE["激光感知 obstacle_reporter_node (C++17)：前向异物检测 · 防抖冷却 · bypass/retreat"]
-        MGR["任务调度 mission_manager (C++17)：状态机 · 优先队列 · 取消屏障 · 递增 token"]
-        NAV["自主导航 Nav2：全局规划 · 局部控制 · 恢复行为"]
-        GUARD["安全门禁 velocity_guard：运动许可 · 4 路 0.5 s 看门狗 · 速度限幅"]
+<p align="center">
+  <img src="docs/media/architecture_readme.png" alt="ROS2 自主巡检与事件响应系统核心架构图" width="860" />
+</p>
 
-        OPS -->|"Service"| MGR
-        EYE -->|"/patrol/incidents"| MGR
-        MGR <-->|"NavigateToPose Action"| NAV
-        MGR -->|"/patrol/motion_permit"| GUARD
-        NAV -->|"/nav_cmd_vel"| GUARD
-    end
-
-    subgraph HAL["底层替换层（迁移真机仅替换此层）"]
-        BODY["lightweight_sim 轻量 2D 仿真  ⇄  FishBot + 香橙派 OPI3B + 激光雷达 + AMCL"]
-    end
-
-    GUARD -->|"/cmd_vel（唯一速度出口）"| BODY
-    BODY -.->|"/scan · /odom · TF 回流至感知 / 调度 / Nav2 / 看门狗"| EYE
-```
+> 完整接口全景图与逐模块速查见 [架构速查](docs/架构速查.md)。
 
 ## 快速开始
 
