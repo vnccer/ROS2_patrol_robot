@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.8)
 project(patrol_bringup)
 find_package(ament_cmake REQUIRED)
-install(DIRECTORY launch config maps urdf rviz
+install(DIRECTORY launch config maps urdf rviz worlds
   DESTINATION share/${PROJECT_NAME}
   PATTERN "__pycache__" EXCLUDE
   PATTERN "*.pyc" EXCLUDE
@@ -11,7 +11,7 @@ install(CODE "
   execute_process(
     COMMAND python3 -c \"import os, pathlib, sys
 src_root, dst_root = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-for d in ('launch', 'config', 'maps', 'urdf', 'rviz'):
+for d in ('launch', 'config', 'maps', 'urdf', 'rviz', 'worlds'):
     src_d, dst_d = src_root / d, dst_root / d
     if not dst_d.exists():
         continue

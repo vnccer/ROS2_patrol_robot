@@ -1,0 +1,1576 @@
+<?xml version="1.0"?>
+<!--
+  自动生成自 corridor.yaml (171x83 px, 0.05 m/px, origin=[-2.51, -2.09])
+  生成命令：python3 tools/pgm_to_gazebo_world.py
+  合并统计：1730 个占据像素 -> 3 个合并 STL 视觉网格 + 356 个 ODE 碰撞块
+  （外墙 178 / 两侧高柜床位 142 / 过道边桌椅 36）
+-->
+<sdf version="1.6">
+  <world name="dorm_corridor">
+    <!-- 针对 VMware 4 核虚拟机优化：2ms 步长 / 500Hz 兼顾物理稳定与低 CPU 占用 -->
+    <physics type="ode">
+      <max_step_size>0.002</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>500</real_time_update_rate>
+    </physics>
+
+    <!-- 明亮柔和室内光（关闭实时阴影以显著提升 VMware 帧率） -->
+    <scene>
+      <ambient>0.68 0.68 0.70 1</ambient>
+      <background>0.82 0.86 0.90 1</background>
+      <shadows>false</shadows>
+    </scene>
+
+    <light name="dorm_ceiling_light" type="directional">
+      <cast_shadows>false</cast_shadows>
+      <pose>1.0 0.0 6.0 0 0 0</pose>
+      <diffuse>0.82 0.82 0.80 1</diffuse>
+      <specular>0.12 0.12 0.12 1</specular>
+      <direction>-0.25 0.15 -0.95</direction>
+    </light>
+
+    <!-- 1. 宿舍浅灰地砖地面 -->
+    <model name="dorm_floor">
+      <static>true</static>
+      <link name="floor_link">
+        <collision name="floor_col">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>30 30</size>
+            </plane>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>1.0</mu>
+                <mu2>1.0</mu2>
+              </ode>
+            </friction>
+          </surface>
+        </collision>
+        <visual name="floor_vis">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>30 30</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.74 0.75 0.77 1</ambient>
+            <diffuse>0.84 0.85 0.87 1</diffuse>
+            <specular>0.04 0.04 0.04 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 2. 真机宿舍过道 1:1 3D 墙体与家具结构（3 个合并 STL 视觉网格 + 精确 AABB 碰撞） -->
+    <model name="dorm_structure">
+      <static>true</static>
+      <link name="structure_link">
+        <visual name="dorm_wall_vis">
+          <geometry>
+            <mesh><uri>model://dorm_corridor/meshes/dorm_wall.stl</uri></mesh>
+          </geometry>
+          <material>
+            <ambient>0.78 0.76 0.72 1</ambient>
+            <diffuse>0.92 0.90 0.85 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+        <visual name="dorm_wardrobe_vis">
+          <geometry>
+            <mesh><uri>model://dorm_corridor/meshes/dorm_wardrobe.stl</uri></mesh>
+          </geometry>
+          <material>
+            <ambient>0.45 0.34 0.25 1</ambient>
+            <diffuse>0.62 0.48 0.36 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+        <visual name="dorm_desk_vis">
+          <geometry>
+            <mesh><uri>model://dorm_corridor/meshes/dorm_desk.stl</uri></mesh>
+          </geometry>
+          <material>
+            <ambient>0.60 0.48 0.35 1</ambient>
+            <diffuse>0.80 0.66 0.49 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+        <collision name="wall_1_col">
+          <pose>0.4400 1.5850 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_2_col">
+          <pose>0.5650 1.5600 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_3_col">
+          <pose>0.3650 1.5350 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_4_col">
+          <pose>0.5150 1.5600 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_5_col">
+          <pose>0.6400 1.5100 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.2000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_6_col">
+          <pose>0.7150 1.5350 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_7_col">
+          <pose>-0.3850 1.2600 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.5000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_8_col">
+          <pose>-0.3100 1.3350 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.2500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_9_col">
+          <pose>0.0150 1.3850 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_10_col">
+          <pose>0.3150 1.3600 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_11_col">
+          <pose>2.0150 1.2350 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.4500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_12_col">
+          <pose>2.5150 1.3600 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_13_col">
+          <pose>-0.1350 1.3600 1.1000 0 0 0</pose>
+          <geometry><box><size>0.2500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_14_col">
+          <pose>0.1150 1.3600 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_15_col">
+          <pose>1.9650 1.2100 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.4000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_16_col">
+          <pose>2.2150 1.3600 1.1000 0 0 0</pose>
+          <geometry><box><size>0.3500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_17_col">
+          <pose>2.4650 1.3350 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_18_col">
+          <pose>2.6650 1.3100 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_19_col">
+          <pose>-0.4350 1.1850 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.3500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_20_col">
+          <pose>0.2400 1.3100 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_21_col">
+          <pose>0.3650 1.3100 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_22_col">
+          <pose>0.5900 1.3350 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_23_col">
+          <pose>2.4150 1.3100 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_24_col">
+          <pose>2.5900 1.3100 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_25_col">
+          <pose>2.7400 1.2850 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_26_col">
+          <pose>3.0150 1.2350 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_27_col">
+          <pose>0.1650 1.2350 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_28_col">
+          <pose>0.5400 1.2350 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_29_col">
+          <pose>1.9150 1.2850 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_30_col">
+          <pose>2.3150 1.2850 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_31_col">
+          <pose>2.8900 1.2600 1.1000 0 0 0</pose>
+          <geometry><box><size>0.2000 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_32_col">
+          <pose>-2.0600 1.1350 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.2500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_33_col">
+          <pose>-1.0850 1.1850 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1500 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_34_col">
+          <pose>2.6150 1.2350 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_35_col">
+          <pose>3.0650 1.1850 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_36_col">
+          <pose>-2.1600 0.8850 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.6500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_37_col">
+          <pose>-1.2600 1.1600 1.1000 0 0 0</pose>
+          <geometry><box><size>0.2000 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_38_col">
+          <pose>0.6650 1.1600 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_39_col">
+          <pose>0.8150 1.1100 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_40_col">
+          <pose>2.9650 1.1850 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_41_col">
+          <pose>3.1400 1.1350 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_42_col">
+          <pose>0.5650 1.1350 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_43_col">
+          <pose>0.7650 1.1100 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_44_col">
+          <pose>3.2400 1.0850 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_45_col">
+          <pose>-2.2350 1.0850 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_46_col">
+          <pose>-1.7850 1.0600 1.1000 0 0 0</pose>
+          <geometry><box><size>0.4500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_47_col">
+          <pose>-1.3100 1.0600 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_48_col">
+          <pose>-1.1100 1.0600 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_49_col">
+          <pose>0.7150 1.0850 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_50_col">
+          <pose>3.3150 1.0600 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_51_col">
+          <pose>-1.4600 1.0350 1.1000 0 0 0</pose>
+          <geometry><box><size>0.2000 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_52_col">
+          <pose>-1.0350 1.0350 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_53_col">
+          <pose>-0.4850 1.0350 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_54_col">
+          <pose>0.8650 1.0350 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_55_col">
+          <pose>1.8400 1.0350 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_56_col">
+          <pose>-2.2350 0.3600 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 1.3000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_57_col">
+          <pose>-2.0850 0.9100 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_58_col">
+          <pose>-1.7350 0.9850 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_59_col">
+          <pose>-2.2850 0.0600 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 1.4000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_60_col">
+          <pose>-2.1850 0.3350 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.4500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_61_col">
+          <pose>-2.3350 -0.2650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 1.5500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_62_col">
+          <pose>-2.3850 -0.7150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 1.3500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_63_col">
+          <pose>4.3150 -0.2400 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_64_col">
+          <pose>4.2650 -0.2900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_65_col">
+          <pose>4.5150 -0.2650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.3500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_66_col">
+          <pose>4.5900 -0.3150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.4000 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_67_col">
+          <pose>4.6650 -0.3650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.2500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_68_col">
+          <pose>4.5900 -0.4150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.2000 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_69_col">
+          <pose>-2.2100 -0.4900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_70_col">
+          <pose>4.5650 -0.5150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1500 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_71_col">
+          <pose>-2.1100 -0.5150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_72_col">
+          <pose>4.6650 -0.5650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_73_col">
+          <pose>-2.1850 -0.5650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_74_col">
+          <pose>4.7150 -0.5900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_75_col">
+          <pose>-2.4350 -0.9900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.8000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_76_col">
+          <pose>4.5900 -0.6400 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_77_col">
+          <pose>4.7650 -0.6150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_78_col">
+          <pose>4.9150 -0.6150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_79_col">
+          <pose>5.6650 -0.6650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_80_col">
+          <pose>6.0150 -0.8150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.3500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_81_col">
+          <pose>5.9650 -0.8400 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.3000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_82_col">
+          <pose>-2.1600 -0.8400 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_83_col">
+          <pose>-1.8600 -0.8650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.2000 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_84_col">
+          <pose>5.2400 -0.9150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.2500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_85_col">
+          <pose>5.9150 -0.8900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_86_col">
+          <pose>-2.0600 -0.8900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_87_col">
+          <pose>5.1650 -0.9650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_88_col">
+          <pose>5.3400 -0.9150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_89_col">
+          <pose>5.4650 -0.8650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_90_col">
+          <pose>-2.1350 -0.9150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_91_col">
+          <pose>5.0900 -0.9900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.2000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_92_col">
+          <pose>5.4150 -0.9400 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_93_col">
+          <pose>5.6650 -0.9150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_94_col">
+          <pose>-2.4850 -1.0150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_95_col">
+          <pose>-1.8850 -0.9650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_96_col">
+          <pose>-1.6850 -0.9900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_97_col">
+          <pose>4.9650 -1.0400 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1500 0.2000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_98_col">
+          <pose>5.5900 -0.9650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_99_col">
+          <pose>-1.8600 -1.0650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_100_col">
+          <pose>4.8650 -1.1400 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.3000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_101_col">
+          <pose>5.3150 -1.0150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_102_col">
+          <pose>-1.9850 -1.0900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_103_col">
+          <pose>4.8150 -1.1650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_104_col">
+          <pose>5.2150 -1.0650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_105_col">
+          <pose>-2.1100 -1.1150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_106_col">
+          <pose>-1.7350 -1.1400 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_107_col">
+          <pose>-2.3350 -1.1900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_108_col">
+          <pose>-2.0350 -1.1650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_109_col">
+          <pose>-1.9350 -1.1650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_110_col">
+          <pose>4.9150 -1.2150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_111_col">
+          <pose>-1.0850 -1.2150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_112_col">
+          <pose>-0.9850 -1.2150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_113_col">
+          <pose>-0.0350 -1.2150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_114_col">
+          <pose>1.1400 -1.2900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.2000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_115_col">
+          <pose>1.5650 -1.2150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_116_col">
+          <pose>2.1650 -1.2650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1500 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_117_col">
+          <pose>3.0900 -1.2150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.3000 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_118_col">
+          <pose>4.7650 -1.2150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_119_col">
+          <pose>-2.2850 -1.3150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_120_col">
+          <pose>-0.0100 -1.3900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.3000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_121_col">
+          <pose>1.2400 -1.2650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_122_col">
+          <pose>-2.3350 -1.3400 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_123_col">
+          <pose>1.2150 -1.3150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_124_col">
+          <pose>5.1150 -1.4150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_125_col">
+          <pose>-2.1600 -1.3650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.2000 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_126_col">
+          <pose>-1.2850 -1.3900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_127_col">
+          <pose>-0.5100 -1.4150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_128_col">
+          <pose>-0.0850 -1.5150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.3500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_129_col">
+          <pose>2.1400 -1.3650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_130_col">
+          <pose>4.5900 -1.4150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_131_col">
+          <pose>5.0650 -1.4900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.3000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_132_col">
+          <pose>-2.1850 -1.4150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_133_col">
+          <pose>-1.1600 -1.4400 1.1000 0 0 0</pose>
+          <geometry><box><size>0.2000 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_134_col">
+          <pose>1.1150 -1.4650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_135_col">
+          <pose>2.1150 -1.4900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_136_col">
+          <pose>4.2150 -1.4650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1500 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_137_col">
+          <pose>4.5150 -1.5150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_138_col">
+          <pose>5.1650 -1.4400 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_139_col">
+          <pose>-1.0350 -1.5150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_140_col">
+          <pose>1.0150 -1.4650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_141_col">
+          <pose>1.1650 -1.4650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_142_col">
+          <pose>4.1150 -1.5400 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_143_col">
+          <pose>4.4650 -1.5400 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_144_col">
+          <pose>4.6650 -1.4650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_145_col">
+          <pose>5.0150 -1.5400 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_146_col">
+          <pose>5.2150 -1.4650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_147_col">
+          <pose>-1.1100 -1.5400 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_148_col">
+          <pose>-0.8600 -1.5400 1.1000 0 0 0</pose>
+          <geometry><box><size>0.3000 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_149_col">
+          <pose>-0.4850 -1.5650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_150_col">
+          <pose>1.0650 -1.5150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_151_col">
+          <pose>4.0650 -1.5150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_152_col">
+          <pose>4.3150 -1.5150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_153_col">
+          <pose>4.5650 -1.5650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_154_col">
+          <pose>-0.6100 -1.5900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.2000 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_155_col">
+          <pose>-0.3600 -1.5900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.2000 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_156_col">
+          <pose>-0.0350 -1.6150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_157_col">
+          <pose>4.4150 -1.5650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_158_col">
+          <pose>4.9400 -1.5900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_159_col">
+          <pose>-0.7850 -1.6150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_160_col">
+          <pose>-0.1850 -1.6400 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1500 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_161_col">
+          <pose>-0.3350 -1.6650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_162_col">
+          <pose>0.8650 -1.6650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_163_col">
+          <pose>1.0400 -1.6900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_164_col">
+          <pose>2.1150 -1.6650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_165_col">
+          <pose>0.9400 -1.7150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_166_col">
+          <pose>1.1650 -1.7650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_167_col">
+          <pose>2.0650 -1.7150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_168_col">
+          <pose>1.0900 -1.7900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_169_col">
+          <pose>1.2150 -1.8150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_170_col">
+          <pose>1.3400 -1.7900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_171_col">
+          <pose>1.2650 -1.8150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_172_col">
+          <pose>1.4900 -1.8400 1.1000 0 0 0</pose>
+          <geometry><box><size>0.2000 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_173_col">
+          <pose>1.3650 -1.8650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_174_col">
+          <pose>1.7900 -1.8900 1.1000 0 0 0</pose>
+          <geometry><box><size>0.4000 0.1000 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_175_col">
+          <pose>1.5650 -1.9150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_176_col">
+          <pose>2.0400 -1.9150 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_177_col">
+          <pose>1.8650 -1.9650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wall_178_col">
+          <pose>1.9900 -1.9650 1.1000 0 0 0</pose>
+          <geometry><box><size>0.1000 0.0500 2.20</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_179_col">
+          <pose>-1.4850 0.9850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.3500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_180_col">
+          <pose>-1.1100 0.9850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_181_col">
+          <pose>-0.4350 0.9850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_182_col">
+          <pose>0.6150 0.9350 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_183_col">
+          <pose>0.8150 0.9350 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1500 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_184_col">
+          <pose>1.9400 0.9850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.2000 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_185_col">
+          <pose>3.2400 0.8850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.2500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_186_col">
+          <pose>-1.0850 0.8600 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_187_col">
+          <pose>-0.4600 0.7100 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.5000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_188_col">
+          <pose>0.5400 0.7850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.3500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_189_col">
+          <pose>0.9150 0.8600 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_190_col">
+          <pose>1.9650 0.8850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1500 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_191_col">
+          <pose>-1.1350 0.8350 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_192_col">
+          <pose>0.4650 0.8850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_193_col">
+          <pose>1.0650 0.8600 0.8250 0 0 0</pose>
+          <geometry><box><size>0.2500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_194_col">
+          <pose>1.2650 0.7100 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.4000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_195_col">
+          <pose>-0.8100 0.8100 0.8250 0 0 0</pose>
+          <geometry><box><size>0.5000 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_196_col">
+          <pose>-0.3850 0.6850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.3500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_197_col">
+          <pose>0.7900 0.7600 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.2000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_198_col">
+          <pose>1.2150 0.6850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.3500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_199_col">
+          <pose>-1.1850 0.7850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_200_col">
+          <pose>-0.5350 0.7600 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_201_col">
+          <pose>-0.3350 0.7850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_202_col">
+          <pose>0.6150 0.6850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_203_col">
+          <pose>0.7150 0.6850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_204_col">
+          <pose>0.9650 0.6850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_205_col">
+          <pose>1.1400 0.7850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_206_col">
+          <pose>1.9400 0.6850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.2500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_207_col">
+          <pose>3.1650 0.6350 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.3500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_208_col">
+          <pose>-0.6600 0.7350 0.8250 0 0 0</pose>
+          <geometry><box><size>0.2000 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_209_col">
+          <pose>1.0150 0.6850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_210_col">
+          <pose>1.3150 0.7100 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_211_col">
+          <pose>3.0150 0.6100 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.3000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_212_col">
+          <pose>3.2150 0.6100 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.3000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_213_col">
+          <pose>-0.3350 0.6350 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_214_col">
+          <pose>1.8650 0.5850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_215_col">
+          <pose>2.9650 0.6100 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_216_col">
+          <pose>3.0900 0.6850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_217_col">
+          <pose>3.2650 0.6350 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_218_col">
+          <pose>-0.5350 0.5850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_219_col">
+          <pose>0.6650 0.6100 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_220_col">
+          <pose>0.7650 0.5850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_221_col">
+          <pose>1.0650 0.6350 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_222_col">
+          <pose>2.9150 0.5850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_223_col">
+          <pose>0.5650 0.5850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_224_col">
+          <pose>0.8150 0.5600 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_225_col">
+          <pose>1.1650 0.5600 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_226_col">
+          <pose>1.4150 0.5600 0.8250 0 0 0</pose>
+          <geometry><box><size>0.2500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_227_col">
+          <pose>3.1150 0.5350 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_228_col">
+          <pose>1.6900 0.5100 0.8250 0 0 0</pose>
+          <geometry><box><size>0.3000 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_229_col">
+          <pose>1.9150 0.5100 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_230_col">
+          <pose>3.0650 0.5100 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_231_col">
+          <pose>1.4900 0.4850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_232_col">
+          <pose>3.2650 0.4850 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_233_col">
+          <pose>-1.4350 -0.6650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1500 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_234_col">
+          <pose>-1.0600 -0.6150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.5000 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_235_col">
+          <pose>-0.5600 -0.6150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.2000 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_236_col">
+          <pose>0.7150 -0.6150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_237_col">
+          <pose>1.0150 -0.6650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1500 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_238_col">
+          <pose>-1.3350 -0.6900 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_239_col">
+          <pose>-1.2350 -0.6900 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_240_col">
+          <pose>-0.9350 -0.6900 0.8250 0 0 0</pose>
+          <geometry><box><size>0.3500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_241_col">
+          <pose>-0.5100 -0.6650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.2000 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_242_col">
+          <pose>0.7650 -0.6900 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_243_col">
+          <pose>0.9150 -0.6650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_244_col">
+          <pose>1.3150 -0.8150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.3500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_245_col">
+          <pose>-1.2850 -0.7150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_246_col">
+          <pose>-0.7350 -0.7400 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_247_col">
+          <pose>0.0650 -0.7400 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_248_col">
+          <pose>1.1900 -0.7650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.2000 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_249_col">
+          <pose>1.3650 -0.7150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_250_col">
+          <pose>-1.4850 -0.8650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1500 0.2500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_251_col">
+          <pose>-1.0850 -0.7650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.2500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_252_col">
+          <pose>-0.8350 -0.7650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_253_col">
+          <pose>0.3400 -0.7900 0.8250 0 0 0</pose>
+          <geometry><box><size>0.4000 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_254_col">
+          <pose>0.8150 -0.7900 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_255_col">
+          <pose>0.9650 -0.7650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_256_col">
+          <pose>1.0650 -0.7650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_257_col">
+          <pose>2.3900 -0.8400 0.8250 0 0 0</pose>
+          <geometry><box><size>0.2000 0.2000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_258_col">
+          <pose>-1.2100 -0.8150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_259_col">
+          <pose>-0.9850 -0.8150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.2500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_260_col">
+          <pose>0.0400 -0.9650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.3500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_261_col">
+          <pose>0.6400 -0.8400 0.8250 0 0 0</pose>
+          <geometry><box><size>0.2000 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_262_col">
+          <pose>1.8650 -0.9650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.3500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_263_col">
+          <pose>2.5150 -0.8650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_264_col">
+          <pose>3.1900 -0.8650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.2000 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_265_col">
+          <pose>-1.0100 -0.8650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.2000 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_266_col">
+          <pose>0.4900 -0.8650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_267_col">
+          <pose>0.7900 -0.8650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_268_col">
+          <pose>1.2650 -0.9650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_269_col">
+          <pose>1.3650 -0.8900 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_270_col">
+          <pose>1.8150 -0.9650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_271_col">
+          <pose>2.2650 -0.8650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_272_col">
+          <pose>3.0650 -1.0150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.3500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_273_col">
+          <pose>-1.5850 -0.9650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_274_col">
+          <pose>-1.1100 -0.9650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_275_col">
+          <pose>-0.8600 -0.9150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.2000 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_276_col">
+          <pose>1.6400 -0.9400 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_277_col">
+          <pose>-1.6350 -0.9650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_278_col">
+          <pose>-1.2100 -0.9650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_279_col">
+          <pose>-1.0100 -1.0150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_280_col">
+          <pose>-0.8100 -0.9650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.2000 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_281_col">
+          <pose>-0.0350 -1.0650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_282_col">
+          <pose>1.1900 -1.0650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.2500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_283_col">
+          <pose>1.7400 -1.0150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_284_col">
+          <pose>2.3900 -1.0150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_285_col">
+          <pose>2.7400 -1.0400 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.2000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_286_col">
+          <pose>3.1650 -0.9650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_287_col">
+          <pose>3.3650 -1.0150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_288_col">
+          <pose>-1.5100 -1.0400 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_289_col">
+          <pose>-0.9100 -1.0150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_290_col">
+          <pose>-0.7350 -1.0150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_291_col">
+          <pose>1.1150 -1.0150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_292_col">
+          <pose>1.6650 -1.0900 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_293_col">
+          <pose>1.9150 -1.0650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_294_col">
+          <pose>2.2400 -1.0400 0.8250 0 0 0</pose>
+          <geometry><box><size>0.2000 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_295_col">
+          <pose>2.5400 -1.0400 0.8250 0 0 0</pose>
+          <geometry><box><size>0.2000 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_296_col">
+          <pose>2.9900 -1.0900 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.2000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_297_col">
+          <pose>3.1400 -1.0900 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.2000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_298_col">
+          <pose>3.3150 -1.0150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_299_col">
+          <pose>3.4650 -1.0150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_300_col">
+          <pose>-1.6350 -1.1150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_301_col">
+          <pose>-0.7850 -1.0650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_302_col">
+          <pose>1.9900 -1.0900 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_303_col">
+          <pose>2.6650 -1.0900 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_304_col">
+          <pose>2.8650 -1.0900 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_305_col">
+          <pose>3.5150 -1.0650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_306_col">
+          <pose>-1.5600 -1.1150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_307_col">
+          <pose>1.6150 -1.1400 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_308_col">
+          <pose>1.7150 -1.1150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_309_col">
+          <pose>2.1650 -1.1400 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_310_col">
+          <pose>2.4150 -1.1150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_311_col">
+          <pose>2.6150 -1.1150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_312_col">
+          <pose>3.2150 -1.1400 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_313_col">
+          <pose>3.6150 -1.1150 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_314_col">
+          <pose>-1.5350 -1.1650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_315_col">
+          <pose>-0.9350 -1.1650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_316_col">
+          <pose>-0.0850 -1.1650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_317_col">
+          <pose>0.0150 -1.1650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_318_col">
+          <pose>1.1150 -1.1650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_319_col">
+          <pose>1.5650 -1.1650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="wardrobe_320_col">
+          <pose>2.8900 -1.1650 0.8250 0 0 0</pose>
+          <geometry><box><size>0.1000 0.0500 1.65</size></box></geometry>
+        </collision>
+        <collision name="desk_321_col">
+          <pose>1.8650 0.4350 0.3900 0 0 0</pose>
+          <geometry><box><size>0.1500 0.0500 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_322_col">
+          <pose>3.1400 0.4350 0.3900 0 0 0</pose>
+          <geometry><box><size>0.3000 0.0500 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_323_col">
+          <pose>3.3650 0.4350 0.3900 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_324_col">
+          <pose>3.0650 0.3350 0.3900 0 0 0</pose>
+          <geometry><box><size>0.2500 0.1500 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_325_col">
+          <pose>3.2900 0.1850 0.3900 0 0 0</pose>
+          <geometry><box><size>0.1000 0.4500 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_326_col">
+          <pose>2.8900 0.3100 0.3900 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1000 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_327_col">
+          <pose>3.2150 0.1100 0.3900 0 0 0</pose>
+          <geometry><box><size>0.0500 0.5000 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_328_col">
+          <pose>3.3650 0.0100 0.3900 0 0 0</pose>
+          <geometry><box><size>0.0500 0.6000 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_329_col">
+          <pose>3.1150 0.2350 0.3900 0 0 0</pose>
+          <geometry><box><size>0.1500 0.0500 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_330_col">
+          <pose>2.4150 0.1600 0.3900 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_331_col">
+          <pose>3.1650 0.1850 0.3900 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_332_col">
+          <pose>3.4150 -0.0150 0.3900 0 0 0</pose>
+          <geometry><box><size>0.0500 0.4500 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_333_col">
+          <pose>2.4650 0.1350 0.3900 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_334_col">
+          <pose>3.5150 0.0600 0.3900 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_335_col">
+          <pose>3.1650 -0.0150 0.3900 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_336_col">
+          <pose>3.4650 0.0350 0.3900 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_337_col">
+          <pose>3.0650 -0.0150 0.3900 0 0 0</pose>
+          <geometry><box><size>0.1500 0.0500 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_338_col">
+          <pose>3.2650 -0.0650 0.3900 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_339_col">
+          <pose>3.4650 -0.1150 0.3900 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1500 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_340_col">
+          <pose>3.6650 -0.1900 0.3900 0 0 0</pose>
+          <geometry><box><size>0.3500 0.1000 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_341_col">
+          <pose>3.3150 -0.2400 0.3900 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_342_col">
+          <pose>3.8900 -0.2400 0.3900 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1000 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_343_col">
+          <pose>4.1150 -0.2400 0.3900 0 0 0</pose>
+          <geometry><box><size>0.2500 0.1000 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_344_col">
+          <pose>3.5650 -0.2650 0.3900 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_345_col">
+          <pose>3.7400 -0.2650 0.3900 0 0 0</pose>
+          <geometry><box><size>0.2000 0.0500 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_346_col">
+          <pose>3.9650 -0.2650 0.3900 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_347_col">
+          <pose>3.8650 -0.3150 0.3900 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_348_col">
+          <pose>0.9650 -0.4400 0.3900 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2000 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_349_col">
+          <pose>0.8900 -0.4400 0.3900 0 0 0</pose>
+          <geometry><box><size>0.1000 0.1000 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_350_col">
+          <pose>1.0150 -0.4900 0.3900 0 0 0</pose>
+          <geometry><box><size>0.0500 0.2000 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_351_col">
+          <pose>0.7650 -0.5150 0.3900 0 0 0</pose>
+          <geometry><box><size>0.1500 0.1500 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_352_col">
+          <pose>-1.3100 -0.5400 0.3900 0 0 0</pose>
+          <geometry><box><size>0.3000 0.1000 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_353_col">
+          <pose>0.6650 -0.5400 0.3900 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_354_col">
+          <pose>0.8650 -0.5150 0.3900 0 0 0</pose>
+          <geometry><box><size>0.0500 0.0500 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_355_col">
+          <pose>1.0650 -0.5400 0.3900 0 0 0</pose>
+          <geometry><box><size>0.0500 0.1000 0.78</size></box></geometry>
+        </collision>
+        <collision name="desk_356_col">
+          <pose>-1.0350 -0.5650 0.3900 0 0 0</pose>
+          <geometry><box><size>0.2500 0.0500 0.78</size></box></geometry>
+        </collision>
+      </link>
+    </model>
+
+    <!-- 3. 可拖拽实验快递纸箱：默认停在北侧空位 (2.25, 0.45)，不挡巡检；
+            在 Gazebo 中选中它按 T 键拖到过道中间即可实时测试 bypass 绕障 / retreat 撤离！ -->
+    <model name="cardboard_box">
+      <pose>2.25 0.45 0.14 0 0 0</pose>
+      <static>false</static>
+      <link name="box_link">
+        <inertial>
+          <mass>1.2</mass>
+          <inertia>
+            <ixx>0.015</ixx><ixy>0</ixy><ixz>0</ixz>
+            <iyy>0.015</iyy><iyz>0</iyz>
+            <izz>0.014</izz>
+          </inertia>
+        </inertial>
+        <collision name="box_col">
+          <geometry><box><size>0.26 0.26 0.28</size></box></geometry>
+          <surface>
+            <friction><ode><mu>0.8</mu><mu2>0.8</mu2></ode></friction>
+          </surface>
+        </collision>
+        <visual name="box_body">
+          <geometry><box><size>0.26 0.26 0.28</size></box></geometry>
+          <material>
+            <ambient>0.64 0.44 0.24 1</ambient>
+            <diffuse>0.76 0.55 0.32 1</diffuse>
+          </material>
+        </visual>
+        <visual name="box_tape">
+          <pose>0 0 0.141 0 0 0</pose>
+          <geometry><box><size>0.262 0.05 0.004</size></box></geometry>
+          <material>
+            <ambient>0.85 0.78 0.62 1</ambient>
+            <diffuse>0.92 0.86 0.72 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 默认启动相机：直接俯瞰整条宿舍过道与出生在 WP1 的 FishBot -->
+    <gui fullscreen="0">
+      <camera name="user_camera">
+        <pose>0.85 -4.10 4.20 0 0.78 1.57</pose>
+        <view_controller>orbit</view_controller>
+        <projection_type>perspective</projection_type>
+      </camera>
+    </gui>
+  </world>
+</sdf>
