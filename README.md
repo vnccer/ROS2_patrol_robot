@@ -35,7 +35,7 @@
 
 - **解耦的 C++17 任务调度内核（`mission.hpp`）**：纯 C++ 状态机与 ROS2 通信层解耦，支持多点循环巡逻、优先级抢占（1~100，同级 FIFO）、嵌套抢占与巡逻断点恢复；通过**显式取消屏障**与**递增 `token`** 消除异步 Action 切换竞态，并支持 ID 去重、队列 TTL、撤销、有限重试与审计日志落盘。
 - **激光异物感知与双策略响应（`obstacle_reporter_node` + `retreat_selector.hpp`）**：基于 `SensorDataQoS` 订阅 `/scan`，经盲区过滤、多光束命中确认、连续帧防抖与冷却控制后，支持 **`bypass`（报警并由 Nav2 后退绕障）** 与 **`retreat`（结合 TF 与后向激光净空动态选点抢占撤离）** 两种模式，参数全部外置免重编。
-- **集中式运动安全看门狗（`velocity_guard`）**：独占 `/cmd_vel` 出口，持续校验运动许可、速度指令、里程计与激光雷达 4 路数据新鲜度（0.5 s 超时）；任一异常立即归零停车并执行速度限幅，防“幽灵速度”与传感器断流失控。
+- **集中式运动安全看门狗（`velocity_guard`）**：基于 C++17 实现且核心策略（`guard_policy.hpp`）与 ROS2 解耦，独占 `/cmd_vel` 出口，持续校验运动许可、速度指令、里程计与激光雷达 4 路数据新鲜度（0.5 s 超时）；任一异常立即归零停车并执行速度限幅，防“幽灵速度”与传感器断流失控。
 - **仿真到真机零代码改写（Sim-to-Real）**：基于标准 ROS2 接口分层解耦；默认以自研轻量 2D 差速/激光仿真驱动真实 Nav2，迁移至 **FishBot + 香橙派 OPI3B + 激光雷达** 真机时仅替换底层驱动、AMCL/SLAM 与 URDF，上层业务与安全节点零重写。
 - **全链路自动化验证**：覆盖 C++ 核心单元测试、15 项真实 Nav2 黑盒端到端验收与 GitHub Actions CI 自动构建验收。
 
@@ -119,8 +119,8 @@ colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=RelWithDebInfo
 项目在 GitHub Actions（[.github/workflows/ci.yml](.github/workflows/ci.yml)）中每次推送自动执行完整构建、单测与真实 Nav2 黑盒验收：
 
 - **核心单元测试**：
-  - **C++17 核心单测（3 组，126 项断言）**：覆盖状态机抢占/取消屏障/重试/去重（`mission_core`）、路径剩余距离估算（`feedback_path`）与后向安全撤离选点（`retreat_selector`）。
-  - **Python 核心单测（2 组，17 项用例）**：覆盖速度安全门禁 4 路看门狗/限幅/非有限数拦截（`patrol_safety`）与真机雷达断流重启/冷却/升级策略（`patrol_hardware`）。
+  - **C++17 核心单测（4 组，217 项断言）**：覆盖状态机抢占/取消屏障/重试/去重（`mission_core`）、路径剩余距离估算（`feedback_path`）、后向安全撤离选点（`retreat_selector`）与速度安全门禁 4 路看门狗/限幅/非有限数拦截（`guard_policy`）。
+  - **Python 核心单测（1 组，5 项用例）**：覆盖真机雷达断流重启/冷却/升级策略（`patrol_hardware`）。
 - **真实 Nav2 端到端黑盒验收（15 项用例）**：自动验证启动巡检、嵌套高优抢占、重复报警去重、巡逻恢复、排队撤销与 FIFO 保序、里程计断流触发急停锁存与故障恢复等闭环场景。
 
 ```bash
@@ -147,7 +147,7 @@ ROS2_patrol_robot/
 ├── src/
 │   ├── patrol_interfaces/   # 自定义 ROS2 消息与服务 (Incident / MissionStatus / TaskRecord / CancelPending)
 │   ├── patrol_manager/      # 上层 C++17 核心节点 (mission_manager / obstacle_reporter_node) 与 C++ 单测
-│   ├── patrol_safety/       # 仿真与真机共用安全门禁 (velocity_guard / guard_logic) 与 pytest 单测
+│   ├── patrol_safety/       # 仿真与真机共用 C++17 安全门禁 (velocity_guard / guard_policy.hpp) 与 C++ 单测
 │   ├── patrol_sim/          # 纯仿真包：轻量 2D 仿真底盘 (lightweight_sim) 与 RViz 场景标注 (scene_visualizer)
 │   ├── patrol_hardware/     # 纯真机适配包：里程计桥接 (odom_tf_broadcaster) 与雷达看门狗 (lidar_watchdog) 及单测
 │   └── patrol_bringup/      # Launch 装配与按 sim/、real/ 物理隔离的 Nav2/SLAM/任务参数、地图、URDF、行为树与 RViz 配置
