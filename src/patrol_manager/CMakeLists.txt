@@ -12,6 +12,7 @@ endif()
 
 # 查找构建工具和节点代码使用的 ROS2 库。
 find_package(ament_cmake REQUIRED)
+find_package(Threads REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(std_srvs REQUIRED)
@@ -27,6 +28,7 @@ find_package(tf2_ros REQUIRED)
 # 编译巡检与事件响应任务管理器。
 add_executable(mission_manager src/mission_node.cpp)
 target_include_directories(mission_manager PRIVATE include)
+target_link_libraries(mission_manager Threads::Threads)
 ament_target_dependencies(
   mission_manager
   rclcpp
@@ -68,6 +70,10 @@ if(BUILD_TESTING)
   add_executable(test_retreat_selector test/test_retreat_selector.cpp)
   target_include_directories(test_retreat_selector PRIVATE include)
   add_test(NAME retreat_selector COMMAND test_retreat_selector)
+  add_executable(test_async_audit_logger test/test_async_audit_logger.cpp)
+  target_include_directories(test_async_audit_logger PRIVATE include)
+  target_link_libraries(test_async_audit_logger Threads::Threads)
+  add_test(NAME async_audit_logger COMMAND test_async_audit_logger)
 endif()
 
 ament_package()

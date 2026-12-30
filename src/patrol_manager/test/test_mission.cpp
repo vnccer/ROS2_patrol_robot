@@ -194,11 +194,76 @@ int main() {
       check(!m.submit(event("full2"), 0), "bounded queue");
     }
 
+    // 校验 max_ids == 0 在构造时被拒绝
+    {
+      patrol::Config bad;
+      bad.waypoints = {{1, 1, 0}};
+      bad.max_ids = 0;
+      bool threw = false;
+      try {
+        patrol::Mission m(bad);
+        (void)m;
+      } catch (const std::invalid_argument &) {
+        threw = true;
+      }
+      check(threw, "zero max_ids must throw invalid_argument");
+    }
+
+    // 活跃（排队/在途）ID 受保护不可被提前淘汰；已结束 ID 按 FIFO 淘汰，长跑不永久拒单
     {
       auto m = make();
       m.cfg.max_ids = 1;
-      m.submit(event("one"), 0);
-      check(!m.submit(event("two"), 1), "bounded process-lifetime dedup history");
+      check(m.submit(event("one"), 0), "accept first event");
+      check(!m.submit(event("two"), 1), "live queued ID cannot be evicted when max_ids=1");
+
+      // 完成 one 后仍去重，直到新事件到来触发 FIFO 淘汰
+      m.tick(1);
+      m.result(m.token, true, 2);
+      m.tick(3.5);
+      check(!m.submit(event("one"), 4), "finished ID still deduplicated before eviction");
+      check(m.submit(event("two"), 5), "finished ID evicted FIFO to admit new event");
+      check(m.known_count() == 1, "known history stays bounded at max_ids");
+      check(!m.submit(event("two"), 5.1), "newly admitted ID is deduplicated");
+    }
+
+    // 低优排队任务仍在队列中时，优先跳过活跃 ID 并淘汰最早已完成的 ID
+    {
+      auto m = make();
+      m.cfg.max_ids = 2;
+      check(m.submit(event("low-wait", 10), 0), "queue low-priority event");
+      check(m.submit(event("hi-1", 80), 0), "queue first high-priority event");
+      m.tick(0);
+      check(m.active && m.active->id == "hi-1", "hi-1 dispatches first");
+      m.result(m.token, true, 1);
+      m.tick(2.5);
+      // hi-1 已完成，但 low-wait 仍在队列中：此时提交 hi-2 必须淘汰 hi-1 而非 low-wait
+      check(m.submit(event("hi-2", 80), 3), "admit hi-2 by evicting finished hi-1");
+      check(m.known_count() == 2, "known count stays capped at 2");
+      check(!m.submit(event("low-wait", 90), 3.1), "live queued low-wait stays deduplicated");
+    }
+
+    // 7x24h 长跑压力：超过 max_ids 数十倍的历史报警全部可正常受理且去重集合内存有界
+    {
+      auto m = make();
+      m.cfg.max_ids = 50;
+      double t = 0.0;
+      bool all_accepted = true;
+      bool always_bounded = true;
+      for (int i = 0; i < 600; ++i) {
+        const std::string id = "long-run-" + std::to_string(i);
+        all_accepted = all_accepted && m.submit(event(id, 50, 100, 0.0), t);
+        m.tick(t);
+        m.result(m.token, true, t + 0.5);
+        m.tick(t + 0.6);
+        always_bounded = always_bounded && (m.known_count() <= 50);
+        t += 1.0;
+      }
+      check(all_accepted, "all 600 long-run events accepted beyond max_ids");
+      check(always_bounded, "known_count never exceeds max_ids during long run");
+      check(m.events_completed == 600 && m.known_count() == 50,
+            "600 events completed with bounded dedup set");
+      check(!m.submit(event("long-run-599"), t), "most recent ID remains deduplicated");
+      check(m.submit(event("long-run-0"), t + 1.0), "oldest evicted ID can be reused after window");
     }
 
     // 验证空队列取消报警

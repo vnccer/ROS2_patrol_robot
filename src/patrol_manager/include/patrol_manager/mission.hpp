@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <deque>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -55,7 +56,8 @@ public:
   explicit Mission(Config config) : cfg(std::move(config)) {
     if (cfg.waypoints.empty() || !std::isfinite(cfg.goal_timeout) || cfg.goal_timeout <= 0 ||
         !std::isfinite(cfg.cancel_timeout) || cfg.cancel_timeout <= 0 ||
-        !std::isfinite(cfg.patrol_dwell) || cfg.patrol_dwell < 0 || cfg.max_queue == 0) {
+        !std::isfinite(cfg.patrol_dwell) || cfg.patrol_dwell < 0 || cfg.max_queue == 0 ||
+        cfg.max_ids == 0) {
       throw std::invalid_argument("invalid mission configuration");
     }
     for (const auto &p : cfg.waypoints) {
@@ -103,11 +105,20 @@ public:
       record("duplicate", "ignored", 0, t.id);
       return false;
     }
-    if (queue.size() >= cfg.max_queue || known.size() >= cfg.max_ids) {
-      record("rejected", "queue or ID history full", 0, t.id);
+    if (queue.size() >= cfg.max_queue) {
+      record("rejected", "queue full", 0, t.id);
       return false;
     }
+    // 长期运行时按 FIFO 淘汰已结束（非在途、非排队）的最早历史 ID，防止满额后永久拒单；
+    // 仍在执行或等待队列中的活跃 ID 受到保护，不会被提前淘汰导致重复入队。
+    while (known.size() >= cfg.max_ids) {
+      if (!evict_oldest_finished_id()) {
+        record("rejected", "ID history full", 0, t.id);
+        return false;
+      }
+    }
     known.insert(t.id);
+    known_order.push_back(t.id);
     t.event = true;
     t.received = now;
     t.expires += now;
@@ -273,7 +284,33 @@ public:
     return out;
   }
 
+  size_t known_count() const {
+    return known.size();
+  }
+
 private:
+  bool is_live_task_id(const std::string &id) const {
+    if (active && active->event && active->id == id) {
+      return true;
+    }
+    for (const auto &task : queue) {
+      if (task.id == id) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  bool evict_oldest_finished_id() {
+    for (auto it = known_order.begin(); it != known_order.end(); ++it) {
+      if (!is_live_task_id(*it)) {
+        known.erase(*it);
+        known_order.erase(it);
+        return true;
+      }
+    }
+    return false;
+  }
   std::vector<Task>::iterator best() {
     return std::min_element(queue.begin(), queue.end(), [](const Task &a, const Task &b) {
       return a.priority != b.priority ? a.priority > b.priority : a.order < b.order;
@@ -342,6 +379,7 @@ private:
   }
 
   std::unordered_set<std::string> known;
+  std::deque<std::string> known_order;
   std::vector<Effect> effects;
   uint64_t sequence{0};
   double started{0};

@@ -3,9 +3,9 @@
 #include <csignal>
 #include <cstdlib>
 #include <filesystem>
-#include <fstream>
 #include <iomanip>
 #include <memory>
+#include <sstream>
 #include <unistd.h>
 
 #include "lifecycle_msgs/msg/state.hpp"
@@ -17,6 +17,7 @@
 #include "patrol_interfaces/msg/mission_status.hpp"
 #include "patrol_interfaces/msg/task_record.hpp"
 #include "patrol_interfaces/srv/cancel_pending.hpp"
+#include "patrol_manager/async_audit_logger.hpp"
 #include "patrol_manager/feedback_path.hpp"
 #include "patrol_manager/mission.hpp"
 #include "rclcpp/rclcpp.hpp"
@@ -79,12 +80,22 @@ public:
     c.cancel_timeout = declare_parameter("cancel_timeout_sec", 3.0);
     auto retries = declare_parameter("max_retries", 1);
     auto queue_size = declare_parameter("max_queue", 64);
+    auto max_ids = declare_parameter("max_ids", 10000);
+    auto audit_max_file_bytes = declare_parameter("audit_max_file_bytes", 5 * 1024 * 1024);
+    auto audit_max_rotated = declare_parameter("audit_max_rotated_files", 5);
+    auto audit_queue_size = declare_parameter("audit_queue_size", 4096);
+    auto audit_max_runs = declare_parameter("audit_max_runs", 20);
     if (retries < 0 || retries > 10 || queue_size < 1 || queue_size > 1000 ||
-        c.patrol_dwell < 0) {
+        max_ids < 1 || max_ids > 1000000 || c.patrol_dwell < 0 ||
+        audit_max_file_bytes < 1024 || audit_max_file_bytes > 100 * 1024 * 1024 ||
+        audit_max_rotated < 0 || audit_max_rotated > 100 ||
+        audit_queue_size < 16 || audit_queue_size > 100000 ||
+        audit_max_runs < 1 || audit_max_runs > 1000) {
       throw std::runtime_error("invalid mission limits");
     }
     c.max_retries = static_cast<unsigned>(retries);
     c.max_queue = static_cast<unsigned>(queue_size);
+    c.max_ids = static_cast<unsigned>(max_ids);
 
     odom_timeout_ = declare_parameter("odom_timeout_sec", 1.0);
     frame_ = declare_parameter<std::string>("global_frame", "map");
@@ -103,13 +114,22 @@ public:
     auto run =
       std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(epoch).count()) +
       "-" + std::to_string(getpid());
-    std::filesystem::create_directories(root + "/" + run);
-    log_.open(root + "/" + run + "/records.csv");
-    if (!log_) {
-      throw std::runtime_error("cannot open audit log");
-    }
-    log_ << "ros_sec,monotonic_sec,kind,task_id,detail,value\n";
-    RCLCPP_INFO(get_logger(), "Audit: %s/%s/records.csv", root.c_str(), run.c_str());
+    const std::filesystem::path run_dir = std::filesystem::path(root) / run;
+
+    patrol::AuditLoggerConfig log_cfg;
+    log_cfg.run_dir = run_dir;
+    log_cfg.max_file_bytes = static_cast<size_t>(audit_max_file_bytes);
+    log_cfg.max_rotated_files = static_cast<size_t>(audit_max_rotated);
+    log_cfg.max_queue_size = static_cast<size_t>(audit_queue_size);
+    audit_logger_ = std::make_unique<patrol::AsyncAuditLogger>(log_cfg);
+    patrol::prune_old_runs(root, static_cast<size_t>(audit_max_runs), run_dir);
+    RCLCPP_INFO(
+      get_logger(),
+      "Audit: %s (async, max_bytes=%zu, rotated=%zu, max_runs=%zu)",
+      audit_logger_->active_path().c_str(),
+      log_cfg.max_file_bytes,
+      log_cfg.max_rotated_files,
+      static_cast<size_t>(audit_max_runs));
 
     nav_ = rclcpp_action::create_client<Nav>(this, "navigate_to_pose");
     lifecycle_ = create_client<lifecycle_msgs::srv::GetState>("bt_navigator/get_state");
@@ -209,14 +229,14 @@ public:
           res->message = "Not in fault state.";
           return;
         }
-        if (!log_) {
-          log_.clear();
+        if (!audit_logger_->healthy()) {
+          audit_logger_->recover_sync();
         }
-        res->success = mission_->recover(healthy() && nav_ready());
+        res->success = mission_->recover(healthy() && nav_ready() && audit_logger_->healthy());
         res->message =
           res->success
             ? "Fault cleared; manual pause preserved."
-            : "Need fresh odometry, active Nav2 and a terminal old goal.";
+            : "Need fresh odometry, active Nav2, healthy audit log and a terminal old goal.";
       });
 
     parameters_ = add_on_set_parameters_callback(
@@ -269,6 +289,13 @@ public:
       executor.spin_once(50ms);
     }
     tick();
+  }
+
+  // 节点退出前显式排空后台审计日志队列并刷盘，确保最后一条停机记录落盘。
+  void shutdown_audit_log() {
+    if (audit_logger_) {
+      audit_logger_->stop();
+    }
   }
 
 private:
@@ -473,9 +500,15 @@ private:
         m.detail = e.detail;
         m.value = e.value;
         record_->publish(m);
-        log_ << std::setprecision(15) << ros_now.seconds() << ',' << t << ',' << csv(e.name)
+        std::ostringstream line;
+        line << std::setprecision(15) << ros_now.seconds() << ',' << t << ',' << csv(e.name)
              << ',' << csv(e.task.id) << ',' << csv(e.detail) << ',' << e.value << '\n';
-        log_.flush();
+        if (!audit_logger_->enqueue(line.str())) {
+          RCLCPP_WARN_THROTTLE(
+            get_logger(), *get_clock(), 5000,
+            "Audit log queue full; dropped record (total_dropped=%llu)",
+            static_cast<unsigned long long>(audit_logger_->dropped_lines()));
+        }
         // 巡逻派发保留在主终端，到达和完成的详细记录可通过 DEBUG、话题或 CSV 查看。
         if (e.task.id.rfind("patrol/", 0) == 0 &&
             (e.name == "arrived" || e.name == "completed")) {
@@ -487,7 +520,7 @@ private:
         }
       }
     }
-    if (!log_) {
+    if (!audit_logger_->healthy()) {
       mission_->trip("audit log write failed", t);
     }
 
@@ -530,7 +563,7 @@ private:
   rclcpp::Service<patrol_interfaces::srv::CancelPending>::SharedPtr cancel_pending_service_;
   rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr parameters_;
   rclcpp::TimerBase::SharedPtr timer_;
-  std::ofstream log_;
+  std::unique_ptr<patrol::AsyncAuditLogger> audit_logger_;
   bool seen_odom_{false};
   bool life_active_{false};
   bool life_pending_{false};
@@ -563,6 +596,7 @@ int main(int argc, char **argv) {
       node->cancel_on_shutdown(executor);
     }
     executor.remove_node(node);
+    node->shutdown_audit_log();
   } catch (const std::exception &e) {
     RCLCPP_FATAL(rclcpp::get_logger("mission_manager"), "%s", e.what());
     rclcpp::shutdown();
