@@ -1,7 +1,17 @@
 name: Humble build and navigation acceptance
 on: [push, pull_request, workflow_dispatch]
 jobs:
+  cpp-sanitizers:
+    name: C++17 ASan / LSan / UBSan
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run C++17 core tests under ASan + UBSan
+        run: bash scripts/run_sanitizers.sh
+
   humble:
+    name: ROS2 Humble build, unit tests & Nav2 acceptance
     runs-on: ubuntu-22.04
     # Keep ROS dependencies separate from the hosted runner's LLVM/libunwind
     # development packages, which can prevent Nav2's glog dependency installing.
