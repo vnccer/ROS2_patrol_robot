@@ -1,0 +1,12 @@
+.git
+.gitignore
+.vscode
+build
+install
+log
+test_results
+videos
+docs/media
+__pycache__
+*.pyc
+*.pyo

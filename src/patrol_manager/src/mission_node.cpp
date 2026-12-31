@@ -8,6 +8,9 @@
 #include <sstream>
 #include <unistd.h>
 
+#include "diagnostic_msgs/msg/diagnostic_array.hpp"
+#include "diagnostic_msgs/msg/diagnostic_status.hpp"
+#include "diagnostic_msgs/msg/key_value.hpp"
 #include "lifecycle_msgs/msg/state.hpp"
 #include "lifecycle_msgs/srv/get_state.hpp"
 #include "nav2_msgs/action/navigate_to_pose.hpp"
@@ -20,6 +23,7 @@
 #include "patrol_manager/async_audit_logger.hpp"
 #include "patrol_manager/feedback_path.hpp"
 #include "patrol_manager/mission.hpp"
+#include "patrol_manager/system_diagnostics.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_action/rclcpp_action.hpp"
 #include "std_msgs/msg/bool.hpp"
@@ -131,11 +135,20 @@ public:
       log_cfg.max_rotated_files,
       static_cast<size_t>(audit_max_runs));
 
+    audit_root_ = root;
+    char host_buf[128] = {};
+    if (gethostname(host_buf, sizeof(host_buf) - 1) == 0 && host_buf[0] != '\0') {
+      hardware_id_ = host_buf;
+    } else {
+      hardware_id_ = "patrol_robot";
+    }
+
     nav_ = rclcpp_action::create_client<Nav>(this, "navigate_to_pose");
     lifecycle_ = create_client<lifecycle_msgs::srv::GetState>("bt_navigator/get_state");
     status_ = create_publisher<patrol_interfaces::msg::MissionStatus>("patrol/status", 10);
     record_ = create_publisher<patrol_interfaces::msg::TaskRecord>("patrol/records", 100);
     permit_ = create_publisher<std_msgs::msg::Bool>("patrol/motion_permit", 10);
+    diagnostics_ = create_publisher<diagnostic_msgs::msg::DiagnosticArray>("/diagnostics", 10);
 
     odom_ = create_subscription<nav_msgs::msg::Odometry>(
       "odom", rclcpp::SensorDataQoS(),
@@ -147,6 +160,7 @@ public:
             norm > 0.5 && norm < 1.5) {
           last_odom_ = wall_now();
           seen_odom_ = true;
+          ++odom_window_count_;
         }
       });
 
@@ -272,6 +286,10 @@ public:
     // 单线程执行器串行处理回调，核心状态无需跨线程锁。
     timer_ = create_wall_timer(50ms, [this]() {
       tick();
+    });
+    last_diag_at_ = wall_now();
+    diag_timer_ = create_wall_timer(1s, [this]() {
+      publish_diagnostics();
     });
   }
 
@@ -545,6 +563,65 @@ private:
     status_->publish(s);
   }
 
+  void publish_diagnostics() {
+    const double t = wall_now();
+    const double dt = std::max(1e-3, t - last_diag_at_);
+    const double odom_hz = static_cast<double>(odom_window_count_) / dt;
+    odom_window_count_ = 0;
+    last_diag_at_ = t;
+
+    patrol::MissionDiagInput m_in;
+    m_in.state = mission_->state();
+    m_in.fault = mission_->fault;
+    m_in.paused = mission_->paused;
+    m_in.active_id = mission_->active ? mission_->active->id : "";
+    m_in.queue_size = mission_->queue.size();
+    m_in.max_queue = mission_->cfg.max_queue;
+    m_in.patrol_completed = mission_->patrol_completed;
+    m_in.events_completed = mission_->events_completed;
+    m_in.tasks_failed = mission_->tasks_failed;
+    m_in.known_ids = mission_->known_count();
+    m_in.max_ids = mission_->cfg.max_ids;
+    m_in.audit_healthy = audit_logger_ && audit_logger_->healthy();
+    m_in.audit_written = audit_logger_ ? audit_logger_->written_lines() : 0;
+    m_in.audit_dropped = audit_logger_ ? audit_logger_->dropped_lines() : 0;
+    m_in.audit_rotations = audit_logger_ ? audit_logger_->rotations() : 0;
+
+    patrol::SensorNavDiagInput s_in;
+    s_in.seen_odom = seen_odom_;
+    s_in.odom_age_sec = seen_odom_ ? std::max(0.0, t - last_odom_) : 0.0;
+    s_in.odom_timeout_sec = odom_timeout_;
+    s_in.odom_hz = odom_hz;
+    s_in.nav_ready = nav_ready();
+    s_in.lifecycle_active = life_active_;
+    s_in.action_server_ready = nav_->action_server_is_ready();
+
+    const auto h_in = patrol::sample_host_diagnostics(audit_root_);
+
+    diagnostic_msgs::msg::DiagnosticArray array;
+    array.header.stamp = now();
+    auto append = [&](const patrol::DiagReport &rep) {
+      diagnostic_msgs::msg::DiagnosticStatus st;
+      st.level = static_cast<uint8_t>(rep.level);
+      st.name = rep.name;
+      st.message = rep.message;
+      st.hardware_id = hardware_id_;
+      st.values.reserve(rep.values.size());
+      for (const auto &[k, v] : rep.values) {
+        diagnostic_msgs::msg::KeyValue kv;
+        kv.key = k;
+        kv.value = v;
+        st.values.push_back(std::move(kv));
+      }
+      array.status.push_back(std::move(st));
+    };
+
+    append(patrol::evaluate_mission_diagnostics(m_in));
+    append(patrol::evaluate_sensor_nav_diagnostics(s_in));
+    append(patrol::evaluate_host_diagnostics(h_in));
+    diagnostics_->publish(array);
+  }
+
   std::unique_ptr<patrol::Mission> mission_;
   rclcpp_action::Client<Nav>::SharedPtr nav_;
   Handle::SharedPtr handle_;
@@ -552,6 +629,7 @@ private:
   rclcpp::Publisher<patrol_interfaces::msg::MissionStatus>::SharedPtr status_;
   rclcpp::Publisher<patrol_interfaces::msg::TaskRecord>::SharedPtr record_;
   rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr permit_;
+  rclcpp::Publisher<diagnostic_msgs::msg::DiagnosticArray>::SharedPtr diagnostics_;
   rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_;
   rclcpp::Subscription<nav_msgs::msg::Path>::SharedPtr global_plan_;
   rclcpp::Subscription<patrol_interfaces::msg::Incident>::SharedPtr incidents_;
@@ -563,7 +641,12 @@ private:
   rclcpp::Service<patrol_interfaces::srv::CancelPending>::SharedPtr cancel_pending_service_;
   rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr parameters_;
   rclcpp::TimerBase::SharedPtr timer_;
+  rclcpp::TimerBase::SharedPtr diag_timer_;
   std::unique_ptr<patrol::AsyncAuditLogger> audit_logger_;
+  std::filesystem::path audit_root_;
+  std::string hardware_id_;
+  uint64_t odom_window_count_{0};
+  double last_diag_at_{0.0};
   bool seen_odom_{false};
   bool life_active_{false};
   bool life_pending_{false};

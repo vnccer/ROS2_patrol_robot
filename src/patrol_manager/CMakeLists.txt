@@ -20,6 +20,7 @@ find_package(rclcpp_action REQUIRED)
 find_package(nav2_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
+find_package(diagnostic_msgs REQUIRED)
 find_package(lifecycle_msgs REQUIRED)
 find_package(patrol_interfaces REQUIRED)
 find_package(sensor_msgs REQUIRED)
@@ -38,6 +39,7 @@ ament_target_dependencies(
   nav2_msgs
   nav_msgs
   std_msgs
+  diagnostic_msgs
   lifecycle_msgs
   patrol_interfaces
 )
@@ -74,6 +76,9 @@ if(BUILD_TESTING)
   target_include_directories(test_async_audit_logger PRIVATE include)
   target_link_libraries(test_async_audit_logger Threads::Threads)
   add_test(NAME async_audit_logger COMMAND test_async_audit_logger)
+  add_executable(test_system_diagnostics test/test_system_diagnostics.cpp)
+  target_include_directories(test_system_diagnostics PRIVATE include)
+  add_test(NAME system_diagnostics COMMAND test_system_diagnostics)
 endif()
 
 ament_package()

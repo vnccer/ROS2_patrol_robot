@@ -38,6 +38,7 @@ run_suite test_mission src/patrol_manager/include src/patrol_manager/test/test_m
 run_suite test_feedback_path src/patrol_manager/include src/patrol_manager/test/test_feedback_path.cpp
 run_suite test_retreat_selector src/patrol_manager/include src/patrol_manager/test/test_retreat_selector.cpp
 run_suite test_async_audit_logger src/patrol_manager/include src/patrol_manager/test/test_async_audit_logger.cpp -pthread
+run_suite test_system_diagnostics src/patrol_manager/include src/patrol_manager/test/test_system_diagnostics.cpp
 run_suite test_guard_policy src/patrol_safety/include src/patrol_safety/test/test_guard_policy.cpp
 
-echo "[sanitizer] ALL 5 C++17 core test suites passed under ASan + LSan + UBSan."
+echo "[sanitizer] ALL 6 C++17 core test suites passed under ASan + LSan + UBSan."

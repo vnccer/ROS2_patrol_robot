@@ -1,0 +1,30 @@
+[Unit]
+Description=ROS2 Patrol Robot Mission Manager, Velocity Guard & Obstacle Reporter
+After=patrol-base.service
+Requires=patrol-base.service
+PartOf=patrol-base.service
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=@PATROL_USER@
+Group=@PATROL_GROUP@
+WorkingDirectory=@PATROL_WS@
+EnvironmentFile=-/etc/patrol-robot/patrol.env
+# 留出底座硬件与 Nav2 节点初始化窗口
+ExecStartPre=/bin/sleep 6
+ExecStart=@PATROL_WS@/deploy/systemd/run_launch.sh app
+# SIGINT 触发 mission_manager 取消在途导航、异步日志排空刷盘及 velocity_guard 补发零速
+KillSignal=SIGINT
+KillMode=mixed
+TimeoutStopSec=20
+Restart=on-failure
+RestartSec=5
+MemoryMax=512M
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=patrol-app
+
+[Install]
+WantedBy=multi-user.target

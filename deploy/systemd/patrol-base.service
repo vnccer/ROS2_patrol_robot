@@ -1,0 +1,28 @@
+[Unit]
+Description=ROS2 Patrol Robot Hardware & Nav2 Base (FishBot + OrangePi)
+After=network-online.target docker.service
+Wants=network-online.target docker.service
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=@PATROL_USER@
+Group=@PATROL_GROUP@
+WorkingDirectory=@PATROL_WS@
+EnvironmentFile=-/etc/patrol-robot/patrol.env
+ExecStart=@PATROL_WS@/deploy/systemd/run_launch.sh base
+# 使用 SIGINT 触发 ros2 launch 与 Nav2 生命周期优雅关闭
+KillSignal=SIGINT
+KillMode=mixed
+TimeoutStopSec=25
+Restart=on-failure
+RestartSec=5
+# 限制单服务内存上限，防 ARM64 开发板 OOM 锁死
+MemoryMax=1536M
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=patrol-base
+
+[Install]
+WantedBy=multi-user.target
