@@ -37,7 +37,7 @@
 - **激光异物感知与双策略响应（`obstacle_reporter_node` + `retreat_selector.hpp`）**：基于 `SensorDataQoS` 订阅 `/scan`，经盲区过滤、多光束命中确认、连续帧防抖与冷却控制后，支持 **`bypass`（报警并由 Nav2 后退绕障）** 与 **`retreat`（结合 TF 与后向激光净空动态选点抢占撤离）** 两种模式，参数全部外置免重编。
 - **集中式运动安全看门狗（`velocity_guard`）**：基于 C++17 实现且核心策略（`guard_policy.hpp`）与 ROS2 解耦，独占 `/cmd_vel` 出口，持续校验运动许可、速度指令、里程计与激光雷达 4 路数据新鲜度（0.5 s 超时）；任一异常立即归零停车并执行速度限幅，防“幽灵速度”与传感器断流失控。
 - **仿真到真机零代码改写（Sim-to-Real）**：基于标准 ROS2 接口分层解耦；默认以自研轻量 2D 差速/激光仿真驱动真实 Nav2，迁移至 **FishBot + 香橙派 OPI3B + 激光雷达** 真机时仅替换底层驱动、AMCL/SLAM 与 URDF，上层业务与安全节点零重写。
-- **全链路自动化验证与长稳压测**：覆盖 5 组 C++17 核心单元测试（288 项断言）、CI 并行 **ASan / LSan / UBSan** 内存安全门禁、15 项真实 Nav2 黑盒端到端验收与 30 分钟连续混合长稳压测。
+- **全链路自动化验证、长稳压测与标准交付**：覆盖 6 组 C++17 核心单元测试（312 项断言）、CI 并行 **ASan / LSan / UBSan** 内存安全门禁、15 项真实 Nav2 黑盒端到端验收、30 分钟连续混合长稳压测，以及 **ROS2 标准 `/diagnostics` 健康总线**、香橙派 **`systemd` 无人值守托管**与 **`Dockerfile` 容器交付**。
 
 ## 系统架构
 
@@ -119,7 +119,7 @@ colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=RelWithDebInfo
 项目在 GitHub Actions（[.github/workflows/ci.yml](.github/workflows/ci.yml)）中每次推送自动并行执行 **C++17 ASan/LSan/UBSan 门禁** 与 **ROS2 Humble 完整构建、单测及真实 Nav2 黑盒验收**：
 
 - **核心单元测试 + Sanitizer 内存安全门禁**：
-  - **C++17 核心单测（5 组，288 项断言）**：覆盖状态机抢占/取消屏障/重试/有界 FIFO 去重（`mission_core`，78）、路径剩余距离估算（`feedback_path`，41）、后向安全撤离选点（`retreat_selector`，24）、多线程异步轮转审计日志（`async_audit_logger`，54）与速度安全门禁 4 路看门狗/限幅/非有限数拦截（`guard_policy`，91）；全部通过 **`-Werror -fsanitize=address,undefined`**（含 LeakSanitizer）零报错检测。
+  - **C++17 核心单测（6 组，312 项断言）**：覆盖状态机抢占/取消屏障/重试/有界 FIFO 去重（`mission_core`，78）、路径剩余距离估算（`feedback_path`，41）、后向安全撤离选点（`retreat_selector`，24）、多线程异步轮转审计日志（`async_audit_logger`，54）、系统与宿主健康诊断（`system_diagnostics`，24）与速度安全门禁 4 路看门狗/限幅/非有限数拦截（`guard_policy`，91）；全部通过 **`-Werror -fsanitize=address,undefined`**（含 LeakSanitizer）零报错检测。
   - **Python 核心单测（1 组，5 项用例）**：覆盖真机雷达断流重启/冷却/升级策略（`patrol_hardware`）。
 - **真实 Nav2 端到端黑盒验收（15 项用例）**：自动验证启动巡检、嵌套高优抢占、重复报警去重、巡逻恢复、排队撤销与 FIFO 保序、里程计断流触发急停锁存与故障恢复等闭环场景。
 - **30 分钟混合长稳压测实测摘要**（完整数据与采样方法见 [长稳压测报告](docs/长稳压测报告.md)）：连续运行 `1800.4 s`（混合 4 点巡逻 + 36 次直接抢占 + 12 次嵌套抢占 + 9 轮 12 警突发洪峰去重撤销 + 7 轮 `/odom` & `/scan` 断流故障注入与恢复），全程 **0 崩溃、0 重启、0 失败任务、657 行异步 CSV 零残缺**：
@@ -136,7 +136,7 @@ colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=RelWithDebInfo
 colcon test --event-handlers console_direct+
 colcon test-result --verbose
 
-# 2. 运行全部 5 组纯 C++17 核心单测的 ASan + LSan + UBSan 检测
+# 2. 运行全部 6 组纯 C++17 核心单测的 ASan + LSan + UBSan 检测
 bash scripts/run_sanitizers.sh
 
 # 3. 运行真实 Nav2 端到端黑盒验收（需先在终端 1 启动 bash scripts/run.sh rviz:=false）
@@ -152,7 +152,7 @@ python3 tools/soak_benchmark.py --duration-sec 1800 --output-md docs/长稳压�
 
 1. **硬件抽象与稳定性适配**：`patrol_hardware` 与 `real_hardware.launch.py` 统一收编真机 URDF、里程计转发与时钟对齐（`odom_tf_broadcaster`）、雷达 TCP 桥接及 `/scan` 断流看门狗节点（`lidar_watchdog`）；香橙派端编译可直接 `--packages-ignore patrol_sim` 零仿真依赖上板。
 2. **场景化 Launch 分层**：提供建图（`real_slam.launch.py`）、手动点测（`real_nav_manual.launch.py`）、巡检底座（`real_patrol_base.launch.py` + 定制绕障行为树 `config/real/bt_bypass.xml`）与一键发车（`real_patrol.launch.py`，支持 `patrol_mode:=bypass` / `retreat` 切换）。
-3. **跨机同步与排错脚本**：通过 `bash scripts/real.sh help` 完成跨机同步、地图拉取与状态排查，完整步骤与踩坑记录见 [真机部署记录](docs/真机部署记录.md)。
+3. **跨机同步、板端无人值守与可观测性**：通过 `bash scripts/real.sh help` 完成跨机同步与排错；提供 **`deploy/systemd/`** 板端开机自启与 `journald` 托管模板、根目录 **`Dockerfile`** 标准容器镜像，以及 1 Hz 标准 **`/diagnostics`**（`DiagnosticArray`）健康聚合总线（对接 `rqt_robot_monitor`），详见 [标准交付与可观测性指南](deploy/README.md) 与 [真机部署记录](docs/真机部署记录.md)。
 
 ## 项目结构与接口参考
 
@@ -165,6 +165,8 @@ ROS2_patrol_robot/
 │   ├── patrol_sim/          # 纯仿真包：轻量 2D 仿真底盘 (lightweight_sim) 与 RViz 场景标注 (scene_visualizer)
 │   ├── patrol_hardware/     # 纯真机适配包：里程计桥接 (odom_tf_broadcaster) 与雷达看门狗 (lidar_watchdog) 及单测
 │   └── patrol_bringup/      # Launch 装配与按 sim/、real/ 物理隔离的 Nav2/SLAM/任务参数、地图、URDF、行为树与 RViz 配置
+├── deploy/                  # 板端 systemd 无人值守服务模板/安装脚本与标准交付运维指南
+├── Dockerfile               # ROS2 Humble 标准化构建、单测与无界面仿真交付镜像
 ├── scripts/                 # 环境安装 (setup_ubuntu.sh)、ASan/UBSan 检测 (run_sanitizers.sh)、仿真监管启动 (run.sh / run_system.py) 与真机运维 (real.sh)
 ├── tools/                   # 真实 ROS2 + Nav2 黑盒验收 (ros_acceptance.py) 与 30 分钟长稳压测脚本 (soak_benchmark.py)
 ├── docs/                    # 环境配置、真机部署记录、架构设计文档与长稳压测报告
@@ -179,6 +181,7 @@ ROS2_patrol_robot/
 | Topic (`patrol_interfaces/msg/Incident`) | `/patrol/incidents` | 注入报警事件（`map` 坐标系、归一化四元数，ID 不得以 `patrol/` 开头） |
 | Topic (`patrol_interfaces/msg/MissionStatus`) | `/patrol/status` | 发布任务状态、当前任务 ID/优先级、队列长度、完成计数与故障 |
 | Topic (`patrol_interfaces/msg/TaskRecord`) | `/patrol/records` | 发布任务审计事件（同时写入 `~/.ros/patrol_runs/<run>/records.csv`） |
+| Topic (`diagnostic_msgs/msg/DiagnosticArray`) | `/diagnostics` | 1 Hz 聚合上报状态机、审计日志、Nav2/里程计与主机 RSS/内存/磁盘/温度健康（兼容 `rqt_robot_monitor`） |
 | Topic (`std_msgs/msg/Bool`) | `/patrol/motion_permit` | 心跳式运动许可，驱动 `velocity_guard` 放行或停车 |
 | Action (`nav2_msgs/action/NavigateToPose`) | `/navigate_to_pose` | 发送/取消 Nav2 导航目标并接收反馈与结果 |
 | Service (`std_srvs/srv/SetBool`) | `/patrol/set_paused` | 暂停 / 恢复巡检任务 |
@@ -193,6 +196,7 @@ ROS2_patrol_robot/
 
 ## 相关文档
 
+- [标准交付与可观测性指南](deploy/README.md) — `/diagnostics` 健康总线、香橙派 `systemd` 无人值守部署与 `Dockerfile` 容器交付
 - [长稳压测报告](docs/长稳压测报告.md) — 30 分钟真实 Nav2 混合长稳压测实测数据（RSS/CPU/FD、P99 延迟、MTTR 与 CSV 完整性）
 - [真机部署记录](docs/真机部署记录.md) — FishBot + 香橙派 OPI3B 硬件基线、适配清单、联调流程与排错记录
 - [ROS2 环境配置（Humble）](docs/ROS2环境配置humble.md) — Ubuntu 22.04 + ROS2 Humble 基础安装步骤
