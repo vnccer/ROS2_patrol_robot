@@ -1,77 +1,43 @@
-# 虚拟机
+# ROS2 环境配置（Ubuntu 22.04 + Humble）
 
-vmware + ubuntu-22.04.5-desktop-amd64.iso（[Ubuntu 22.04 LTS (Jammy Jellyfish)](https://releases.ubuntu.com/22.04/)）
+> 适用于在全新 **Ubuntu 22.04 LTS（Jammy）** 主机或 VMware 虚拟机中从零安装 ROS2 Humble（清华镜像源）。若希望免配置直接复现仿真与验收，可使用根目录 [Dockerfile](../Dockerfile)（说明见 [标准交付指南](../deploy/README.md)）。
 
-```
-账户：ubuntu
-密码：123
+---
 
-机子名：ubuntu
-账户：donk
-密码：123
+## 1. 虚拟机前置配置（仅 VMware 桌面环境）
 
-# 注：仅排查键盘输入延迟时测试 1 核；日常运行 Nav2 + RViz2 仿真建议分配 >= 2~4 核
-cpu和核心数都改成1，这样输入延迟小
+1. **镜像与资源基线**：建议使用 [Ubuntu 22.04 LTS (Jammy Jellyfish)](https://releases.ubuntu.com/22.04/)；运行 Nav2 + RViz2 仿真建议分配 **`>= 2~4` 核 CPU 与 `4~8 GB` 内存**。
+2. **安装 VMware Tools（剪贴板与自适应分辨率）**：
+   ```bash
+   sudo apt update && sudo apt upgrade -y
+   sudo apt install -y open-vm-tools open-vm-tools-desktop
+   sudo systemctl enable --now open-vm-tools.service
+   ```
+3. **可选：虚拟机键盘输入延迟排查**：若遇到按键连击或输入延迟，可在虚拟机对应 `.vmx` 配置文件中追加：
+   ```text
+   keyboard.vusb.enable = "TRUE"
+   ```
+4. **可选：终端临时代理开关**（如需通过宿主机代理访问外网，按需写入 `~/.bashrc`）：
+   ```bash
+   proxyon() {
+       export http_proxy=http://127.0.0.1:7890
+       export https_proxy=http://127.0.0.1:7890
+       export HTTP_PROXY="$http_proxy"
+       export HTTPS_PROXY="$https_proxy"
+       echo "Proxy ON"
+   }
+   proxyoff() {
+       unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY
+       echo "Proxy OFF"
+   }
+   ```
 
-在*.vmx文件添加
-keyboard.vusb.enable = "TRUE"
+---
 
-# 下面操作不确定是否好用
-sudo nano /etc/default/grub 将 "quiet splash" 修改为 "quiet splash nomodeset"
-```
-
-# ubuntu 环境
-
-更新ubuntu，安装VMware Tools、梯子
-
-```bash
-sudo apt update
-sudo apt upgrade -y
-
-# 安装vmware-tools
-sudo apt install open-vm-tools open-vm-tools-desktop -y
-
-# 重启 vmtools 服务
-sudo systemctl restart vmtoolsd
-
-# 设置开机自启
-sudo systemctl enable open-vm-tools.service
-
-# 让字体更好看
-sudo apt install gnome-tweaks
-gnome-tweaks
-
-# 安装ikuuu
-sudo apt install ./ikuuu_vpn-0.17.5-22a756ce-linux-amd64.deb
-
-# 配置代理
-nano ~/.bashrc
-# 开启代理
-proxyon() {
-    export http_proxy=http://127.0.0.1:7890
-    export https_proxy=http://127.0.0.1:7890
-    export HTTP_PROXY=$http_proxy
-    export HTTPS_PROXY=$https_proxy
-    echo "Proxy ON"
-}
-# 关闭代理
-proxyoff() {
-    unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY
-    echo "Proxy OFF"
-}
-
-source ~/.bashrc
-
-# 检查代理是否成功
-curl -s https://ipinfo.io/json
-```
-
-# ROS2环境（清华源）
-
-适用于新装的 Ubuntu 22.04（jammy）安装 ROS2 Humble（手动配置清华镜像源）：
+## 2. Ubuntu 22.04 换源与 ROS2 Humble 安装（清华镜像）
 
 ```bash
-# 1. 安装必要工具
+# 1. 安装基础工具并启用 universe 源
 sudo apt update
 sudo apt install -y curl gnupg software-properties-common
 sudo add-apt-repository -y universe
@@ -84,36 +50,42 @@ sudo curl -fsSL https://mirrors.tuna.tsinghua.edu.cn/rosdistro/ros.key \
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] https://mirrors.tuna.tsinghua.edu.cn/ros2/ubuntu jammy main" \
   | sudo tee /etc/apt/sources.list.d/ros2.list
 
-# 4. 备份 Ubuntu 软件源配置（保留首次备份）
+# 4. 备份并切换 Ubuntu 软件源至清华镜像（保留官方安全更新源）
 sudo cp -n /etc/apt/sources.list /etc/apt/sources.list.bak
-
-# 5. 将 Ubuntu 软件源切换为清华镜像（保留官方安全更新源）
 sudo sed -i -E 's|https?://([a-zA-Z0-9.-]+\.)?archive\.ubuntu\.com/ubuntu/?|https://mirrors.tuna.tsinghua.edu.cn/ubuntu/|g' /etc/apt/sources.list
 
-# 6. 更新软件包索引，并在安装 ROS2 前升级系统
+# 5. 更新软件索引并升级系统基础包
 sudo apt update
 sudo apt upgrade -y
 
-# 7. 安装 ROS2 Humble 桌面版、开发工具和海龟模拟器
+# 6. 安装 ROS2 Humble 桌面版、开发工具与基础示例包
 sudo apt install -y ros-humble-desktop ros-dev-tools ros-humble-turtlesim
 
-# 8. 加载 ROS2 环境并设置新终端自动加载（避免重复添加）
+# 7. 加载 ROS2 环境并写入 ~/.bashrc（避免重复追加）
 source /opt/ros/humble/setup.bash
 echo "$ROS_DISTRO"  # 应输出 humble
 grep -qxF 'source /opt/ros/humble/setup.bash' ~/.bashrc \
   || echo 'source /opt/ros/humble/setup.bash' >> ~/.bashrc
-
-# 9. 验证 ROS2：在当前终端运行发布节点
-ros2 run demo_nodes_cpp talker
 ```
 
-另一终端执行：
+---
 
-```bash
-source /opt/ros/humble/setup.bash
-ros2 run demo_nodes_cpp listener
-```
+## 3. 通信验证与接入本项目
 
-看到发布端持续输出 `Publishing`、接收端持续输出 `I heard`，说明基础通信正常。分别按 `Ctrl+C` 退出。
+1. **验证 ROS2 基础通信**（开两个终端分别运行，看到 `Publishing` 与 `I heard` 后按 `Ctrl+C` 退出）：
+   ```bash
+   # 终端 1
+   source /opt/ros/humble/setup.bash
+   ros2 run demo_nodes_cpp talker
 
-参考：[清华 ROS2 镜像配置](https://mirrors.tuna.tsinghua.edu.cn/help/ros2/)、[清华 Ubuntu 镜像配置](https://mirrors.tuna.tsinghua.edu.cn/help/ubuntu/)、[Humble 官方安装说明](https://github.com/ros2/ros2_documentation/blob/humble/source/Installation/Ubuntu-Install-Debs.rst)。
+   # 终端 2
+   source /opt/ros/humble/setup.bash
+   ros2 run demo_nodes_cpp listener
+   ```
+2. **一键编译并验证本项目**（回到仓库根目录执行）：
+   ```bash
+   bash scripts/setup_ubuntu.sh --rosdep-mirror
+   bash scripts/run.sh
+   ```
+
+> 参考：[清华 ROS2 镜像配置](https://mirrors.tuna.tsinghua.edu.cn/help/ros2/) · [清华 Ubuntu 镜像配置](https://mirrors.tuna.tsinghua.edu.cn/help/ubuntu/) · [ROS2 Humble 官方安装文档](https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debs.html)
